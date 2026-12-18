@@ -1,9 +1,13 @@
 {
-  "installCommand": "npm --prefix frontend ci",
+  "installCommand": "npm install && npm --prefix frontend ci",
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "framework": "vite",
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
     {
       "source": "/((?!assets/|api/).*)",
       "destination": "/index.html"
