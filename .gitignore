@@ -1,0 +1,11 @@
+node_modules/
+dist/
+backend/data/
+backend/backend/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.local
+frontend/.env.local
+*.tsbuildinfo
