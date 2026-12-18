@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Youth Leadership of the Centre — From Participants to Co-Creators",
-  "engines": {
-    "node": "24.x"
-  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:backend": "npm --prefix backend run dev",
