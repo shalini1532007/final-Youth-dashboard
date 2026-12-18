@@ -1,15 +1,30 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+function cleanEnv(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/^["']|["']$/g, '');
+}
+
+const supabaseUrl = cleanEnv(import.meta.env.VITE_SUPABASE_URL);
+const supabaseAnonKey = cleanEnv(import.meta.env.VITE_SUPABASE_ANON_KEY);
+
+const hasValidUrl = /^https?:\/\/.+/i.test(supabaseUrl);
 
 export const isSupabaseConfigured = Boolean(
-  supabaseUrl &&
+  hasValidUrl &&
     supabaseAnonKey &&
     !supabaseUrl.includes('REPLACE_WITH') &&
     !supabaseAnonKey.includes('REPLACE_WITH')
 );
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
-  : null;
+let client: SupabaseClient | null = null;
+if (isSupabaseConfigured) {
+  try {
+    client = createClient(supabaseUrl, supabaseAnonKey);
+  } catch (err) {
+    console.error('Failed to initialize Supabase client:', err);
+    client = null;
+  }
+}
+
+export const supabase: SupabaseClient | null = client;

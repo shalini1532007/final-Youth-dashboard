@@ -72,9 +72,13 @@ export function App() {
       apiFetch<{ user: UserSession | null }>('/api/auth/me'),
     ])
       .then(([ov, auth]) => {
-        setOverview(ov);
-        setUser(auth.user);
-        if (auth.user && !params.get('tab')) {
+        if (ov && ov.centre && ov.counts) {
+          setOverview(ov);
+        }
+        if (auth && 'user' in auth) {
+          setUser(auth.user);
+        }
+        if (auth?.user && !params.get('tab')) {
           setTab(auth.user.role === 'staff' ? 'admin' : 'workspace');
         }
       })
@@ -131,8 +135,8 @@ export function App() {
       <header className="app-header">
         <div className="header-inner">
           <div>
-            <h1 className="brand-title">{overview?.centre.name ?? t.appTitle}</h1>
-            <p className="brand-sub">{overview?.centre.tagline ?? t.appSubtitle}</p>
+            <h1 className="brand-title">{overview?.centre?.name ?? t.appTitle}</h1>
+            <p className="brand-sub">{overview?.centre?.tagline ?? t.appSubtitle}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem' }}>

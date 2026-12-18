@@ -9,17 +9,26 @@ export interface UserSession {
   provider?: 'supabase' | 'local';
 }
 
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '')
+  .trim()
+  .replace(/\/+$/, '');
+
 export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   let authHeader: Record<string, string> = {};
   if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (token) {
-      authHeader = { Authorization: `Bearer ${token}` };
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) {
+        authHeader = { Authorization: `Bearer ${token}` };
+      }
+    } catch {
+      // Ignore auth session read errors
     }
   }
 
-  const res = await fetch(url, {
+  const targetUrl = url.startsWith('/api/') && API_BASE ? `${API_BASE}${url}` : url;
+  const res = await fetch(targetUrl, {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -28,6 +37,13 @@ export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T
     },
     ...options,
   });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `API endpoint (${url}) returned a non-JSON response. Make sure the backend server is running and VITE_API_BASE_URL is configured for production deployments.`
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
