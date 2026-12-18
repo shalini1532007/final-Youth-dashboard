@@ -719,7 +719,7 @@ export function createApp(db: DatabaseSync) {
   app.post('/api/workspace/meetings/:meetingId/actions', requireRole('youth_leader', 'staff'), (req: AuthenticatedRequest, res) => {
     const meeting = db
       .prepare('SELECT id FROM meetings WHERE id = ? AND centre_id = ?')
-      .get(req.params.meetingId, req.user!.centreId);
+      .get(String(req.params.meetingId), req.user!.centreId);
     if (!meeting) {
       res.status(404).json({ error: 'Meeting not found.' });
       return;
@@ -744,7 +744,7 @@ export function createApp(db: DatabaseSync) {
       VALUES (?, ?, ?, ?, ?, ?, 'open', 1, ?)
     `).run(
       id,
-      req.params.meetingId,
+      String(req.params.meetingId),
       req.user!.centreId,
       parsed.data.action_text,
       parsed.data.owner_team,
@@ -763,7 +763,7 @@ export function createApp(db: DatabaseSync) {
     }
     const result = db
       .prepare('UPDATE meeting_actions SET status = ? WHERE id = ? AND centre_id = ?')
-      .run(parsed.data.status, req.params.actionId, req.user!.centreId);
+      .run(parsed.data.status, String(req.params.actionId), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Action not found.' });
       return;
@@ -822,7 +822,7 @@ export function createApp(db: DatabaseSync) {
     }
     const result = db
       .prepare('UPDATE rota_items SET status = ?, updated_at = ? WHERE id = ? AND centre_id = ?')
-      .run(parsed.data.status, new Date().toISOString(), req.params.rotaId, req.user!.centreId);
+      .run(parsed.data.status, new Date().toISOString(), String(req.params.rotaId), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Rota item not found.' });
       return;
@@ -833,7 +833,7 @@ export function createApp(db: DatabaseSync) {
   app.post('/api/workspace/ideas/:ideaId/comments', requireRole('youth_leader', 'staff'), (req: AuthenticatedRequest, res) => {
     const idea = db
       .prepare('SELECT id FROM ideas WHERE id = ? AND centre_id = ?')
-      .get(req.params.ideaId, req.user!.centreId);
+      .get(String(req.params.ideaId), req.user!.centreId);
     if (!idea) {
       res.status(404).json({ error: 'Idea not found.' });
       return;
@@ -862,7 +862,7 @@ export function createApp(db: DatabaseSync) {
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
-      req.params.ideaId,
+      String(req.params.ideaId),
       req.user!.userId,
       req.user!.teamLabel,
       parsed.data.body,
@@ -896,7 +896,7 @@ export function createApp(db: DatabaseSync) {
 
     const sub = db
       .prepare('SELECT * FROM submissions WHERE id = ? AND centre_id = ?')
-      .get(req.params.submissionId, req.user!.centreId) as
+      .get(String(req.params.submissionId), req.user!.centreId) as
       | {
           id: string;
           centre_id: string;
@@ -1089,7 +1089,7 @@ export function createApp(db: DatabaseSync) {
 
     const idea = db
       .prepare('SELECT id, stage, responsibility_label, completion_update FROM ideas WHERE id = ? AND centre_id = ?')
-      .get(req.params.ideaId, req.user!.centreId) as
+      .get(String(req.params.ideaId), req.user!.centreId) as
       | { id: string; stage: IdeaStage; responsibility_label: string; completion_update: string | null }
       | undefined;
 
@@ -1208,7 +1208,7 @@ export function createApp(db: DatabaseSync) {
     }
     const result = db
       .prepare('UPDATE polls SET status = ? WHERE id = ? AND centre_id = ?')
-      .run(parsed.data.status, req.params.pollId, req.user!.centreId);
+      .run(parsed.data.status, String(req.params.pollId), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Poll not found.' });
       return;
@@ -1244,7 +1244,7 @@ export function createApp(db: DatabaseSync) {
   app.delete('/api/admin/announcements/:id', requireRole('staff'), (req: AuthenticatedRequest, res) => {
     const result = db
       .prepare('DELETE FROM announcements WHERE id = ? AND centre_id = ?')
-      .run(req.params.id, req.user!.centreId);
+      .run(String(req.params.id), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Announcement not found.' });
       return;
@@ -1306,7 +1306,7 @@ export function createApp(db: DatabaseSync) {
     }
     const result = db
       .prepare('UPDATE meetings SET is_published = ? WHERE id = ? AND centre_id = ?')
-      .run(parsed.data.is_published ? 1 : 0, req.params.meetingId, req.user!.centreId);
+      .run(parsed.data.is_published ? 1 : 0, String(req.params.meetingId), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Meeting not found.' });
       return;
@@ -1323,7 +1323,7 @@ export function createApp(db: DatabaseSync) {
     }
     const result = db
       .prepare('UPDATE activities SET is_published = ? WHERE id = ? AND centre_id = ?')
-      .run(parsed.data.is_published ? 1 : 0, req.params.activityId, req.user!.centreId);
+      .run(parsed.data.is_published ? 1 : 0, String(req.params.activityId), req.user!.centreId);
     if (result.changes === 0) {
       res.status(404).json({ error: 'Activity not found.' });
       return;
