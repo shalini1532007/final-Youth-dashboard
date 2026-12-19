@@ -12,5 +12,10 @@
       "source": "/((?!assets/|api/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "backend/src/**"
+    }
+  }
 }
