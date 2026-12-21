@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Calendar, Clock, MapPin, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 
 interface SpaceData {
@@ -39,6 +40,15 @@ interface NoticeboardData {
   nextMeeting: { id: string; title: string; meeting_date: string; agenda: string } | null;
 }
 
+type SpaceFilter = 'all' | 'schedule' | 'event' | 'club' | 'peer_learning';
+
+const KIND_LABELS: Record<string, string> = {
+  activity: 'Activity',
+  event: 'Event',
+  club: 'Club',
+  peer_learning: 'Peer Learning',
+};
+
 export function SpaceAndNoticeboardView({
   centreSlug,
   mode,
@@ -49,6 +59,7 @@ export function SpaceAndNoticeboardView({
   const [space, setSpace] = useState<SpaceData | null>(null);
   const [board, setBoard] = useState<NoticeboardData | null>(null);
   const [liveStatus, setLiveStatus] = useState<'connected' | 'polling'>('polling');
+  const [spaceFilter, setSpaceFilter] = useState<SpaceFilter>('all');
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -124,10 +135,10 @@ export function SpaceAndNoticeboardView({
           </section>
 
           <section className="card">
-            <h3>Upcoming Activities & Clubs</h3>
+            <h3>Upcoming Activities &amp; Clubs</h3>
             {board.upcomingActivities.map((act) => (
               <div key={act.id} style={{ paddingBottom: '10px', marginBottom: '10px', borderBottom: '1px solid var(--border)' }}>
-                <strong>{act.title}</strong> <span className="badge">{act.kind}</span>
+                <strong>{act.title}</strong> <span className="badge">{KIND_LABELS[act.kind] ?? act.kind}</span>
                 <p className="muted" style={{ margin: '4px 0 0' }}>
                   {act.schedule_text} • {act.location}
                 </p>
@@ -157,24 +168,112 @@ export function SpaceAndNoticeboardView({
   }
 
   if (mode === 'space' && space) {
+    const eventsCount = space.activities.filter((a) => a.kind === 'event').length;
+    const clubsCount = space.activities.filter((a) => a.kind === 'club').length;
+    const peerCount = space.activities.filter((a) => a.kind === 'peer_learning').length;
+    const scheduleCount = space.activities.length + space.rota.length;
+
+    const filteredActivities =
+      spaceFilter === 'all' || spaceFilter === 'schedule'
+        ? space.activities
+        : space.activities.filter((a) => a.kind === spaceFilter);
+
+    const tabs: Array<{ id: SpaceFilter; label: string; count: number }> = [
+      { id: 'all', label: 'All', count: space.activities.length },
+      { id: 'schedule', label: 'Schedule', count: scheduleCount },
+      { id: 'event', label: 'Events', count: eventsCount },
+      { id: 'club', label: 'Clubs', count: clubsCount },
+      { id: 'peer_learning', label: 'Peer Learning', count: peerCount },
+    ];
+
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <section className="card">
-          <h2>Activities, Events, Clubs & Peer Learning</h2>
-          <div className="grid-2">
-            {space.activities.map((a) => (
-              <article key={a.id} className="card">
-                <span className="badge badge-primary">{a.kind.replace('_', ' ')}</span>
-                <h3 style={{ margin: '8px 0 4px' }}>{a.title}</h3>
-                <p>{a.description}</p>
-                <p className="muted" style={{ margin: 0 }}>
-                  <strong>When:</strong> {a.schedule_text}
-                  <br />
-                  <strong>Where:</strong> {a.location} • <strong>Team:</strong> {a.facilitator_team}
-                </p>
-              </article>
-            ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '12px' }}>
+            <div>
+              <h2 style={{ marginBottom: '4px' }}>Schedule, Events, Clubs &amp; Peer Learning</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                Explore the centre timetable, upcoming community events, interest-based clubs, and peer-learning sessions.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }} role="tablist" aria-label="Space sections">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={spaceFilter === tab.id}
+                  className={`btn btn-sm ${spaceFilter === tab.id ? 'btn-primary' : ''}`}
+                  onClick={() => setSpaceFilter(tab.id)}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              ))}
+            </div>
           </div>
+
+          {spaceFilter === 'schedule' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h3>Weekly Centre Schedule &amp; Upcoming Dates</h3>
+              {space.activities.map((a) => (
+                <article
+                  key={a.id}
+                  className="card"
+                  style={{
+                    background: 'var(--surface-alt)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    alignItems: 'center',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                      <span className="badge badge-primary">{KIND_LABELS[a.kind] ?? a.kind}</span>
+                      {a.event_date && (
+                        <span className="badge badge-accent">
+                          <Calendar size={13} aria-hidden="true" /> {a.event_date}
+                        </span>
+                      )}
+                    </div>
+                    <strong>{a.title}</strong>
+                    <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Clock size={14} aria-hidden="true" /> {a.schedule_text}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <MapPin size={14} aria-hidden="true" /> {a.location}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Users size={14} aria-hidden="true" /> {a.facilitator_team}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : filteredActivities.length === 0 ? (
+            <p className="muted">No records available in this section yet.</p>
+          ) : (
+            <div className="grid-2">
+              {filteredActivities.map((a) => (
+                <article key={a.id} className="card">
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span className="badge badge-primary">{KIND_LABELS[a.kind] ?? a.kind}</span>
+                    {a.event_date && <span className="badge badge-accent">{a.event_date}</span>}
+                  </div>
+                  <h3 style={{ margin: '8px 0 4px' }}>{a.title}</h3>
+                  <p>{a.description}</p>
+                  <p className="muted" style={{ margin: 0 }}>
+                    <strong>When:</strong> {a.schedule_text}
+                    <br />
+                    <strong>Where:</strong> {a.location} • <strong>Team:</strong> {a.facilitator_team}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <div className="grid-2">
@@ -197,7 +296,7 @@ export function SpaceAndNoticeboardView({
           </section>
 
           <section className="card">
-            <h3>Change the Space — Before & After</h3>
+            <h3>Change the Space — Before &amp; After</h3>
             {space.spaceImprovements.map((sp) => (
               <div key={sp.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                 <span className="badge badge-primary">{sp.stage}</span>
