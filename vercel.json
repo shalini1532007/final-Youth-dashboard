@@ -19,3 +19,8 @@
     }
   }
 }
+"functions": {
+  "api/index.ts": {
+    "includeFiles": "backend/src/**"
+  }
+}
