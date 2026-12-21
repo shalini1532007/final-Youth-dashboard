@@ -40,7 +40,7 @@ interface NoticeboardData {
   nextMeeting: { id: string; title: string; meeting_date: string; agenda: string } | null;
 }
 
-type SpaceFilter = 'all' | 'schedule' | 'event' | 'club' | 'peer_learning';
+type SpaceFilter = 'all' | 'schedule' | 'event' | 'club' | 'peer_learning' | 'rota';
 
 const KIND_LABELS: Record<string, string> = {
   activity: 'Activity',
@@ -48,6 +48,10 @@ const KIND_LABELS: Record<string, string> = {
   club: 'Club',
   peer_learning: 'Peer Learning',
 };
+
+function isSimulatedItem(title: string): boolean {
+  return title.includes('[Sample]');
+}
 
 export function SpaceAndNoticeboardView({
   centreSlug,
@@ -171,10 +175,14 @@ export function SpaceAndNoticeboardView({
     const eventsCount = space.activities.filter((a) => a.kind === 'event').length;
     const clubsCount = space.activities.filter((a) => a.kind === 'club').length;
     const peerCount = space.activities.filter((a) => a.kind === 'peer_learning').length;
-    const scheduleCount = space.activities.length + space.rota.length;
+    const rotaCount = space.rota.length;
+    const scheduleCount = space.activities.length + rotaCount;
+    const hasSimulated =
+      space.activities.some((a) => isSimulatedItem(a.title)) ||
+      space.rota.some((r) => isSimulatedItem(r.task_title));
 
     const filteredActivities =
-      spaceFilter === 'all' || spaceFilter === 'schedule'
+      spaceFilter === 'all' || spaceFilter === 'schedule' || spaceFilter === 'rota'
         ? space.activities
         : space.activities.filter((a) => a.kind === spaceFilter);
 
@@ -184,19 +192,33 @@ export function SpaceAndNoticeboardView({
       { id: 'event', label: 'Events', count: eventsCount },
       { id: 'club', label: 'Clubs', count: clubsCount },
       { id: 'peer_learning', label: 'Peer Learning', count: peerCount },
+      { id: 'rota', label: 'Rota', count: rotaCount },
     ];
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <section className="card">
+          {hasSimulated && (
+            <div className="alert alert-info" role="note" style={{ marginBottom: '12px' }}>
+              <strong>Simulated content notice:</strong> Entries labelled{' '}
+              <span className="badge badge-accent">Simulated sample</span> are fictional demonstration
+              records reused from the shared centre database tables (<code>activities</code>,{' '}
+              <code>rota_items</code>, and <code>ideas</code>).
+            </div>
+          )}
+
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '12px' }}>
             <div>
               <h2 style={{ marginBottom: '4px' }}>Schedule, Events, Clubs &amp; Peer Learning</h2>
               <p className="muted" style={{ margin: 0 }}>
-                Explore the centre timetable, upcoming community events, interest-based clubs, and peer-learning sessions.
+                Mobile-first view reusing the centre&apos;s shared records for timetables, upcoming events, clubs, peer-learning sessions, and the shared-responsibility rota.
               </p>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }} role="tablist" aria-label="Space sections">
+            <div
+              style={{ display: 'flex', gap: '8px', overflowX: 'auto', maxWidth: '100%', paddingBottom: '4px' }}
+              role="tablist"
+              aria-label="Space sections"
+            >
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -204,6 +226,7 @@ export function SpaceAndNoticeboardView({
                   role="tab"
                   aria-selected={spaceFilter === tab.id}
                   className={`btn btn-sm ${spaceFilter === tab.id ? 'btn-primary' : ''}`}
+                  style={{ whiteSpace: 'nowrap' }}
                   onClick={() => setSpaceFilter(tab.id)}
                 >
                   {tab.label} ({tab.count})
@@ -212,8 +235,37 @@ export function SpaceAndNoticeboardView({
             </div>
           </div>
 
-          {spaceFilter === 'schedule' ? (
+          {spaceFilter === 'rota' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h3>Shared-Responsibility Rota (Duties, Timing &amp; Responsible Group)</h3>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Collaborative centre duties presented as shared responsibilities across teams.
+              </p>
+              <div className="grid-2">
+                {space.rota.map((r) => (
+                  <article key={r.id} className="card" style={{ background: 'var(--surface-alt)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
+                          {r.status === 'completed' ? 'Completed' : 'Shared Duty'}
+                        </span>
+                        {isSimulatedItem(r.task_title) && (
+                          <span className="badge badge-accent">Simulated sample</span>
+                        )}
+                      </div>
+                    </div>
+                    <h4 style={{ margin: '4px 0 8px' }}>{r.task_title}</h4>
+                    <div className="muted" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span><strong>Duty Area:</strong> {r.area}</span>
+                      <span><strong>Timing:</strong> {r.schedule_label}</span>
+                      <span><strong>Responsible Group / Role:</strong> {r.assigned_team}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : spaceFilter === 'schedule' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <h3>Weekly Centre Schedule &amp; Upcoming Dates</h3>
               {space.activities.map((a) => (
                 <article
@@ -236,8 +288,12 @@ export function SpaceAndNoticeboardView({
                           <Calendar size={13} aria-hidden="true" /> {a.event_date}
                         </span>
                       )}
+                      {isSimulatedItem(a.title) && (
+                        <span className="badge badge-accent">Simulated sample</span>
+                      )}
                     </div>
                     <strong>{a.title}</strong>
+                    <p className="muted" style={{ margin: '4px 0' }}>{a.description}</p>
                     <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                         <Clock size={14} aria-hidden="true" /> {a.schedule_text}
@@ -252,6 +308,36 @@ export function SpaceAndNoticeboardView({
                   </div>
                 </article>
               ))}
+
+              <h3 style={{ marginTop: '8px' }}>Scheduled Shared-Responsibility Rota Duties</h3>
+              {space.rota.map((r) => (
+                <article
+                  key={r.id}
+                  className="card"
+                  style={{ background: 'var(--surface-alt)' }}
+                >
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                    <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
+                      {r.status === 'completed' ? 'Completed' : 'Rota Duty'}
+                    </span>
+                    {isSimulatedItem(r.task_title) && (
+                      <span className="badge badge-accent">Simulated sample</span>
+                    )}
+                  </div>
+                  <strong>{r.task_title}</strong>
+                  <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Clock size={14} aria-hidden="true" /> {r.schedule_label}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <MapPin size={14} aria-hidden="true" /> {r.area}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Users size={14} aria-hidden="true" /> {r.assigned_team}
+                    </span>
+                  </div>
+                </article>
+              ))}
             </div>
           ) : filteredActivities.length === 0 ? (
             <p className="muted">No records available in this section yet.</p>
@@ -262,6 +348,9 @@ export function SpaceAndNoticeboardView({
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span className="badge badge-primary">{KIND_LABELS[a.kind] ?? a.kind}</span>
                     {a.event_date && <span className="badge badge-accent">{a.event_date}</span>}
+                    {isSimulatedItem(a.title) && (
+                      <span className="badge badge-accent">Simulated sample</span>
+                    )}
                   </div>
                   <h3 style={{ margin: '8px 0 4px' }}>{a.title}</h3>
                   <p>{a.description}</p>
@@ -279,17 +368,23 @@ export function SpaceAndNoticeboardView({
         <div className="grid-2">
           <section className="card">
             <h3>Shared-Responsibility Rota</h3>
-            <p className="muted">Collaborative tasks that keep our shared space welcoming for everyone.</p>
+            <p className="muted">Collaborative duties, timing, and responsible groups keeping our shared space welcoming for everyone.</p>
             {space.rota.map((r) => (
               <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                   <strong>{r.task_title}</strong>
-                  <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
-                    {r.status === 'completed' ? 'Completed' : 'Shared Task'}
-                  </span>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {isSimulatedItem(r.task_title) && (
+                      <span className="badge badge-accent">Simulated sample</span>
+                    )}
+                    <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
+                      {r.status === 'completed' ? 'Completed' : 'Shared Duty'}
+                    </span>
+                  </div>
                 </div>
                 <p className="muted" style={{ margin: '4px 0 0' }}>
-                  {r.area} • {r.schedule_label} • {r.assigned_team}
+                  <strong>Area:</strong> {r.area} • <strong>Timing:</strong> {r.schedule_label} •{' '}
+                  <strong>Responsible Group:</strong> {r.assigned_team}
                 </p>
               </div>
             ))}

@@ -286,4 +286,26 @@ describe('Youth Leadership of the Centre API', () => {
     const statusB = (await statusBRes.json()) as { submission: { moderation_status: string } };
     assert.equal(statusB.submission.moderation_status, 'rejected');
   });
+
+  it('returns schedule activities, events, clubs, peer learning, and shared-responsibility rota from shared records', async () => {
+    const res = await fetch(`${baseUrl}/api/public/thriving-centre-demo/space`);
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as {
+      activities: Array<{ title: string; kind: string; schedule_text: string; location: string; facilitator_team: string }>;
+      rota: Array<{ task_title: string; area: string; schedule_label: string; assigned_team: string; status: string }>;
+      spaceImprovements: Array<{ title: string; stage: string }>;
+    };
+
+    assert.ok(data.activities.some((a) => a.kind === 'club'));
+    assert.ok(data.activities.some((a) => a.kind === 'event'));
+    assert.ok(data.activities.some((a) => a.kind === 'peer_learning'));
+    assert.ok(data.rota.length >= 1);
+    for (const duty of data.rota) {
+      assert.ok(duty.task_title.length > 0);
+      assert.ok(duty.area.length > 0);
+      assert.ok(duty.schedule_label.length > 0);
+      assert.ok(duty.assigned_team.length > 0);
+    }
+    assert.ok(data.spaceImprovements.length >= 1);
+  });
 });
