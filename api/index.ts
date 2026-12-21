@@ -189,6 +189,17 @@ function seedInitialPresentationIfEmpty() {
     `);
     insertAct.run('pres-act-1', centreId, '[Sample] Art & Mural Club', 'club', 'Open studio for drawing, painting, and planning the entrance mural.', 'Every Tuesday, 4:00 PM – 5:30 PM', null, 'Creative Room', 'Art & Space Team', now);
     insertAct.run('pres-act-2', centreId, '[Sample] Reading & Story Circle', 'club', 'Relaxed reading hour and book exchange for all ages.', 'Every Thursday, 4:30 PM – 5:30 PM', null, 'East Window Corner', 'Reading Club Team', now);
+    insertAct.run('pres-act-3', centreId, '[Sample] Peer Digital Skills Clinic', 'peer_learning', 'Youth-led clinic covering typing, email writing, and resume formatting basics.', 'Every Wednesday, 4:30 PM – 5:15 PM', null, 'Learning Lab', 'Peer Learning Team', now);
+    insertAct.run('pres-act-4', centreId, '[Sample] Community Open Afternoon', 'event', 'Welcome gathering for students, families, and local neighbours to explore centre clubs.', 'Saturday, 26 Dec 2026, 3:00 PM', '2026-12-26', 'Main Hall', 'Youth Leadership Group', now);
+    insertAct.run('pres-act-5', centreId, '[Sample] Intergenerational Board-Game Event', 'event', 'Friendly afternoon of chess, carrom, and word games for students and community members.', 'Saturday, 02 Jan 2027, 2:30 PM', '2027-01-02', 'Main Hall', 'Activities & Clubs Team', now);
+
+    const insertRota = db.prepare(`
+      INSERT OR IGNORE INTO rota_items (id, centre_id, task_title, area, schedule_label, assigned_team, status, is_published, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+    `);
+    insertRota.run('pres-rota-1', centreId, '[Sample] Arrange chairs and welcome desk', 'Main Hall', 'Tue & Thu, 3:45 PM', 'Welcome & Setup Team', 'open', now);
+    insertRota.run('pres-rota-2', centreId, '[Sample] Clean brushes and store art supplies', 'Creative Room', 'Tuesdays, 5:30 PM', 'Art & Space Team', 'completed', now);
+    insertRota.run('pres-rota-3', centreId, '[Sample] Tidy reading corner bookshelf', 'East Window Corner', 'Fridays, 5:00 PM', 'Reading Club Team', 'open', now);
 
     const insertAnn = db.prepare(`
       INSERT OR IGNORE INTO announcements (id, centre_id, title, body, category, is_published, published_by, published_at, expires_at, created_at)
