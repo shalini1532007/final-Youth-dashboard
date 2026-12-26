@@ -82,6 +82,7 @@ export function IdeasAndPollsView({
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [myDecisions, setMyDecisions] = useState<StudentDecisionRecord[]>([]);
   const [subFilter, setSubFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [subSearch, setSubSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [polls, setPolls] = useState<PollRecord[]>([]);
   const [stageFilter, setStageFilter] = useState<string>('ALL');
@@ -195,10 +196,17 @@ export function IdeasAndPollsView({
   if (loading) return <div className="card">Loading...</div>;
 
   const filteredSubmissions = submissions.filter((s) => {
-    if (subFilter === 'pending') return s.moderation_status === 'pending';
-    if (subFilter === 'approved') return s.moderation_status === 'approved';
-    if (subFilter === 'rejected') return s.moderation_status === 'rejected';
-    return true;
+    if (subFilter === 'pending' && s.moderation_status !== 'pending') return false;
+    if (subFilter === 'approved' && s.moderation_status !== 'approved') return false;
+    if (subFilter === 'rejected' && s.moderation_status !== 'rejected') return false;
+    const q = subSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      s.title.toLowerCase().includes(q) ||
+      s.body.toLowerCase().includes(q) ||
+      s.contributor_category.toLowerCase().includes(q) ||
+      s.submission_type.toLowerCase().includes(q)
+    );
   });
 
   const pendingCount = submissions.filter((s) => s.moderation_status === 'pending').length;
@@ -238,7 +246,15 @@ export function IdeasAndPollsView({
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    aria-label="Search student and community submissions"
+                    className="input"
+                    style={{ maxWidth: '240px', minHeight: '36px', padding: '6px 10px' }}
+                    placeholder="Search submissions..."
+                    value={subSearch}
+                    onChange={(e) => setSubSearch(e.target.value)}
+                  />
                   <button
                     className={`btn btn-sm ${subFilter === 'all' ? 'btn-primary' : ''}`}
                     onClick={() => setSubFilter('all')}

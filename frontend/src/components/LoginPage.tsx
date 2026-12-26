@@ -19,16 +19,18 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function signInWithCredentials(identifier: string, secret: string) {
     setError('');
     setLoading(true);
 
     try {
-      if (isSupabaseConfigured && supabase) {
+      const trimmed = identifier.trim();
+      const looksLikeEmail = trimmed.includes('@');
+
+      if (looksLikeEmail && isSupabaseConfigured && supabase) {
         const { data, error: sbError } = await supabase.auth.signInWithPassword({
-          email: emailOrUser.trim(),
-          password,
+          email: trimmed,
+          password: secret,
         });
 
         if (sbError) {
@@ -41,27 +43,16 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
         }
 
         const me = await apiFetch<{ user: UserSession | null }>('/api/auth/me');
-        if (me.user) {
-          onLoginSuccess({ ...me.user, provider: 'supabase' });
-          return;
+        if (!me.user) {
+          throw new Error(
+            'Signed in with Supabase, but the backend API could not verify your session. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are configured on the server.'
+          );
         }
-
-        const rawRole = sbUser.app_metadata?.role;
-        const role: 'staff' | 'youth_leader' = rawRole === 'staff' ? 'staff' : 'youth_leader';
-        onLoginSuccess({
-          userId: sbUser.id,
-          centreId: (sbUser.app_metadata?.centre_id as string) || 'centre-main',
-          role,
-          displayName: (sbUser.user_metadata?.display_name as string) || sbUser.email || 'Signed-in User',
-          teamLabel:
-            (sbUser.app_metadata?.team_label as string) ||
-            (role === 'staff' ? 'Centre Facilitation Team' : 'Youth Leadership Group'),
-          provider: 'supabase',
-        });
+        onLoginSuccess({ ...me.user, provider: 'supabase' });
       } else {
         const res = await apiFetch<{ user: UserSession }>('/api/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ username: emailOrUser.trim(), password }),
+          body: JSON.stringify({ username: trimmed, password: secret }),
         });
         onLoginSuccess({ ...res.user, provider: 'local' });
       }
@@ -72,12 +63,17 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
     }
   }
 
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await signInWithCredentials(emailOrUser, password);
+  }
+
   return (
     <div className="grid-2" style={{ maxWidth: '880px', margin: '24px auto', alignItems: 'start' }}>
       <section className="card" aria-labelledby="login-heading">
         <span className="badge badge-primary">
           <ShieldCheck size={14} aria-hidden="true" />
-          {isSupabaseConfigured ? 'Supabase Auth Connected' : 'Local Auth Mode'}
+          {isSupabaseConfigured ? 'Supabase Auth Connected' : 'Staff & Youth Leader Sign-In'}
         </span>
 
         <h2 id="login-heading" style={{ marginTop: '12px', marginBottom: '4px' }}>
@@ -95,17 +91,15 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="login-email">
-              {isSupabaseConfigured ? t.login.emailLabel : t.login.userOrEmailLabel}
-            </label>
+            <label htmlFor="login-email">{t.login.userOrEmailLabel}</label>
             <input
               id="login-email"
               className="input"
-              type={isSupabaseConfigured ? 'email' : 'text'}
+              type="text"
               autoComplete="username"
               value={emailOrUser}
               onChange={(e) => setEmailOrUser(e.target.value)}
-              placeholder={isSupabaseConfigured ? 'staff@yourcentre.org' : 'Enter your username'}
+              placeholder="staff@yourcentre.org"
               required
             />
           </div>

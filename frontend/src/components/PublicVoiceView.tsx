@@ -20,15 +20,30 @@ interface SubmissionStatusItem {
 
 const RECENT_IDS_KEY = 'ylc_my_submission_ids';
 
+const SPACE_CATEGORIES = [
+  'Furniture and seating',
+  'Art and decoration',
+  'Reading and learning areas',
+  'Games and recreation areas',
+  'Music and creative spaces',
+  'General centre improvements',
+] as const;
+
 export function PublicVoiceView({ centreSlug, supportContactInfo, user }: Props) {
   const { t } = useLanguage();
   const isStaff = user?.role === 'staff';
   const [category, setCategory] = useState<'Student' | 'Local Community Member'>('Student');
+  const [ageGroup, setAgeGroup] = useState<'Under 15' | '15-18' | '19+' | 'Prefer not to say'>('Prefer not to say');
   const [submissionType, setSubmissionType] = useState<'idea' | 'activity' | 'feedback' | 'space_proposal'>('idea');
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [optionalContact, setOptionalContact] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [spaceCategory, setSpaceCategory] = useState<string>(SPACE_CATEGORIES[0]);
+  const [reason, setReason] = useState('');
+  const [expectedBenefit, setExpectedBenefit] = useState('');
+  const [beforeDesc, setBeforeDesc] = useState('');
+  const [afterDesc, setAfterDesc] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [myStatuses, setMyStatuses] = useState<SubmissionStatusItem[]>([]);
@@ -90,11 +105,21 @@ export function PublicVoiceView({ centreSlug, supportContactInfo, user }: Props)
           method: 'POST',
           body: JSON.stringify({
             contributor_category: category,
+            age_group: ageGroup,
             submission_type: submissionType,
             title,
             body,
             is_anonymous: isAnonymous,
             optional_contact_note: isAnonymous ? undefined : optionalContact || undefined,
+            ...(submissionType === 'space_proposal'
+              ? {
+                  space_category: spaceCategory,
+                  reason: reason || undefined,
+                  expected_benefit: expectedBenefit || undefined,
+                  before_description: beforeDesc || undefined,
+                  after_description: afterDesc || undefined,
+                }
+              : {}),
           }),
         }
       );
@@ -111,6 +136,10 @@ export function PublicVoiceView({ centreSlug, supportContactInfo, user }: Props)
       setTitle('');
       setBody('');
       setOptionalContact('');
+      setReason('');
+      setExpectedBenefit('');
+      setBeforeDesc('');
+      setAfterDesc('');
       void refreshMyStatuses();
     } catch (err) {
       setStatus('error');
@@ -154,6 +183,25 @@ export function PublicVoiceView({ centreSlug, supportContactInfo, user }: Props)
               <option value="Local Community Member">{t.shareForm.community}</option>
             </select>
           </div>
+
+          {!isStaff && (
+            <div className="field">
+              <label htmlFor="age-group">Age group (optional — used for aggregate reporting only)</label>
+              <select
+                id="age-group"
+                className="select"
+                value={ageGroup}
+                onChange={(e) =>
+                  setAgeGroup(e.target.value as 'Under 15' | '15-18' | '19+' | 'Prefer not to say')
+                }
+              >
+                <option value="Prefer not to say">Prefer not to say</option>
+                <option value="Under 15">Under 15</option>
+                <option value="15-18">15–18</option>
+                <option value="19+">19+</option>
+              </select>
+            </div>
+          )}
 
           <div className="field">
             <label htmlFor="sub-type">{t.shareForm.typeLabel}</label>
@@ -229,6 +277,67 @@ export function PublicVoiceView({ centreSlug, supportContactInfo, user }: Props)
               placeholder="Describe your idea or feedback clearly. Please avoid naming individuals or sharing private details."
             />
           </div>
+
+          {submissionType === 'space_proposal' && !isStaff && (
+            <div className="card" style={{ background: 'var(--surface-alt)', marginBottom: '14px' }}>
+              <h4 style={{ marginTop: 0 }}>Change the Space Details (Optional)</h4>
+              <div className="field">
+                <label htmlFor="sp-cat">Change Category</label>
+                <select
+                  id="sp-cat"
+                  className="select"
+                  value={spaceCategory}
+                  onChange={(e) => setSpaceCategory(e.target.value)}
+                >
+                  {SPACE_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="sp-reason">Reason for Improvement</label>
+                <input
+                  id="sp-reason"
+                  className="input"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Why would this change help?"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="sp-benefit">Expected Benefit</label>
+                <input
+                  id="sp-benefit"
+                  className="input"
+                  value={expectedBenefit}
+                  onChange={(e) => setExpectedBenefit(e.target.value)}
+                  placeholder="Who benefits and how?"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="sp-before">Current Space Description (Before)</label>
+                <input
+                  id="sp-before"
+                  className="input"
+                  value={beforeDesc}
+                  onChange={(e) => setBeforeDesc(e.target.value)}
+                  placeholder="What does the space look like right now?"
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="sp-after">Proposed Space Description (After)</label>
+                <input
+                  id="sp-after"
+                  className="input"
+                  value={afterDesc}
+                  onChange={(e) => setAfterDesc(e.target.value)}
+                  placeholder="How should it look after the change?"
+                />
+              </div>
+            </div>
+          )}
 
           <button className="btn btn-primary" type="submit" disabled={status === 'submitting'}>
             {status === 'submitting'
