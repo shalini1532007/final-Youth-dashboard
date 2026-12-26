@@ -308,4 +308,191 @@ describe('Youth Leadership of the Centre API', () => {
     }
     assert.ok(data.spaceImprovements.length >= 1);
   });
+
+  it('TS5356 & TS5357: supports meetings CRUD, confidential isolation, and youth-leader + staff charter versioning', async () => {
+    const youthCookie = await loginAs('youth.demo', 'YouthDemo2026!');
+    const staffCookie = await loginAs('staff.demo', 'StaffDemo2026!');
+
+    // Youth leader cannot set confidential notes on a meeting
+    const forbiddenConf = await fetch(`${baseUrl}/api/workspace/meetings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({
+        title: 'Blocked Confidential Attempt',
+        meeting_date: '2027-02-01',
+        agenda: '1. Agenda item',
+        confidential_notes: 'Should fail for youth leader',
+      }),
+    });
+    assert.equal(forbiddenConf.status, 403);
+
+    // Youth leader creates & edits permitted meeting
+    const createMeet = await fetch(`${baseUrl}/api/workspace/meetings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({
+        title: 'January Activity Planning Session',
+        meeting_date: '2027-01-25',
+        meeting_type: 'Activity Planning',
+        agenda: '1. Plan winter clubs',
+        discussion_summary: 'Discussed chess and music slots.',
+        decisions: 'Agreed to gather feedback.',
+        comments: 'All teams represented.',
+      }),
+    });
+    assert.equal(createMeet.status, 201);
+    const meetData = (await createMeet.json()) as { id: string; is_published: boolean };
+    assert.equal(meetData.is_published, false);
+
+    const editMeet = await fetch(`${baseUrl}/api/workspace/meetings/${meetData.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({ decisions: 'Updated: Agreed to run two pilot clubs.' }),
+    });
+    assert.equal(editMeet.status, 200);
+
+    // Youth leader workspace must never receive confidential_notes
+    const youthWs = await fetch(`${baseUrl}/api/workspace/overview`, {
+      headers: { Cookie: youthCookie },
+    });
+    const youthWsText = await youthWs.text();
+    assert.equal(youthWsText.includes('CONFIDENTIAL STAFF NOTE'), false);
+
+    // Youth leader can update the Youth Space Charter, preserving version history
+    const charterUp = await fetch(`${baseUrl}/api/workspace/charter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({
+        title: 'Our Youth Space Charter (v2)',
+        values: ['Respect', 'Inclusion', 'Safety', 'Cleanliness', 'Shared responsibility', 'Equal participation', "Listening to everyone's ideas"],
+        body: 'Updated together by the Youth Leadership Group and Centre Staff.',
+      }),
+    });
+    assert.equal(charterUp.status, 201);
+    const charterRes = (await charterUp.json()) as { version_number: number };
+    assert.equal(charterRes.version_number, 2);
+
+    const govRes = await fetch(`${baseUrl}/api/public/thriving-centre-demo/governance`);
+    const govData = (await govRes.json()) as {
+      charter: { version_number: number };
+      charterHistory: Array<{ version_number: number }>;
+    };
+    assert.equal(govData.charter.version_number, 2);
+    assert.ok(govData.charterHistory.length >= 2);
+
+    // Staff publishes the youth-leader meeting to noticeboard
+    const pubMeet = await fetch(`${baseUrl}/api/admin/meetings/${meetData.id}/publish`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+      body: JSON.stringify({ is_published: true }),
+    });
+    assert.equal(pubMeet.status, 200);
+  });
+
+  it('TS5358 & TS5359: enforces space-change permissions, staff admin CRUD, and noticeboard publishing rules', async () => {
+    const youthCookie = await loginAs('youth.demo', 'YouthDemo2026!');
+    const staffCookie = await loginAs('staff.demo', 'StaffDemo2026!');
+
+    // Youth leader submits space-change proposal (starts Suggested; must NOT be in noticeboard approved/completed)
+    const propRes = await fetch(`${baseUrl}/api/workspace/space-proposals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({
+        title: 'Board games storage shelf',
+        summary: 'Install a labelled wooden shelf for chess and carrom boards near the lounge.',
+        space_category: 'Games and recreation areas',
+        reason: 'Games boxes are stacked on a spare table.',
+        expected_benefit: 'Frees up table space and keeps pieces organised.',
+        before_description: 'Stacked game boxes on a corner table.',
+        after_description: 'Labelled 3-tier games shelf against the side wall.',
+      }),
+    });
+    assert.equal(propRes.status, 201);
+    const prop = (await propRes.json()) as { id: string; stage: string };
+    assert.equal(prop.stage, 'Suggested');
+
+    const nbBefore = await (await fetch(`${baseUrl}/api/public/thriving-centre-demo/noticeboard`)).text();
+    assert.equal(nbBefore.includes('Board games storage shelf'), false);
+
+    // Youth leader cannot approve or mark Done
+    const youthApprove = await fetch(`${baseUrl}/api/workspace/space-proposals/${prop.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: youthCookie },
+      body: JSON.stringify({ stage: 'Approved' }),
+    });
+    assert.equal(youthApprove.status, 403);
+
+    // Staff approves proposal -> appears on Noticeboard approvedSuggestions
+    const staffApprove = await fetch(`${baseUrl}/api/workspace/space-proposals/${prop.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+      body: JSON.stringify({ stage: 'Approved', decision_note: 'Approved by facilities & staff.' }),
+    });
+    assert.equal(staffApprove.status, 200);
+
+    const nbAfter = await (await fetch(`${baseUrl}/api/public/thriving-centre-demo/noticeboard`)).text();
+    assert.equal(nbAfter.includes('Board games storage shelf'), true);
+
+    // Staff creates, edits, marks completed, and deletes an activity; youth leader is blocked from deleting
+    const actRes = await fetch(`${baseUrl}/api/workspace/activities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+      body: JSON.stringify({
+        title: 'Conversation & Tea Club',
+        kind: 'club',
+        description: 'Weekly peer conversation circle in multiple languages.',
+        schedule_text: 'Fridays 5:00 PM',
+        location: 'Lounge',
+        facilitator_team: 'Welcome Team',
+      }),
+    });
+    assert.equal(actRes.status, 201);
+    const act = (await actRes.json()) as { id: string };
+
+    const youthDelete = await fetch(`${baseUrl}/api/admin/activities/${act.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: youthCookie },
+    });
+    assert.equal(youthDelete.status, 403);
+
+    const staffComplete = await fetch(`${baseUrl}/api/admin/activities/${act.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+      body: JSON.stringify({ is_completed: true }),
+    });
+    assert.equal(staffComplete.status, 200);
+
+    const staffDelete = await fetch(`${baseUrl}/api/admin/activities/${act.id}`, {
+      method: 'DELETE',
+      headers: { Cookie: staffCookie },
+    });
+    assert.equal(staffDelete.status, 200);
+  });
+
+  it('TS5360: calculates dynamic noticeboard summary counts and clean zero-denominator empty state', async () => {
+    const nbRes = await fetch(`${baseUrl}/api/public/thriving-centre-demo/noticeboard`);
+    assert.equal(nbRes.status, 200);
+    const nb = (await nbRes.json()) as {
+      summary: {
+        total_ideas_received: number;
+        total_tracked_ideas: number;
+        completion_rate_percent: number | null;
+        total_votes: number;
+        participation_by_age_group: Array<{ age_group: string; count: number | string }>;
+      };
+    };
+    assert.ok(nb.summary.total_ideas_received > 0);
+    assert.ok(nb.summary.total_votes > 0);
+    assert.equal(typeof nb.summary.completion_rate_percent, 'number');
+    assert.ok(nb.summary.participation_by_age_group.length === 4);
+
+    // Empty centre (north-hub-demo) must return null completion_rate_percent rather than 0% or NaN
+    const emptyNbRes = await fetch(`${baseUrl}/api/public/north-hub-demo/noticeboard`);
+    assert.equal(emptyNbRes.status, 200);
+    const emptyNb = (await emptyNbRes.json()) as {
+      summary: { total_tracked_ideas: number; completion_rate_percent: number | null };
+    };
+    assert.equal(emptyNb.summary.total_tracked_ideas, 0);
+    assert.equal(emptyNb.summary.completion_rate_percent, null);
+  });
 });

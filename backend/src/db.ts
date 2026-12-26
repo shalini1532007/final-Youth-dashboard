@@ -15,8 +15,28 @@ export type IdeaStage = (typeof IDEA_STAGES)[number];
 export const CONTRIBUTOR_CATEGORIES = ['Student', 'Local Community Member'] as const;
 export type ContributorCategory = (typeof CONTRIBUTOR_CATEGORIES)[number];
 
+export const AGE_GROUPS = ['Under 15', '15-18', '19+', 'Prefer not to say'] as const;
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+
 export const SUBMISSION_TYPES = ['idea', 'activity', 'feedback', 'space_proposal'] as const;
 export type SubmissionType = (typeof SUBMISSION_TYPES)[number];
+
+export const SPACE_CATEGORIES = [
+  'Furniture and seating',
+  'Art and decoration',
+  'Reading and learning areas',
+  'Games and recreation areas',
+  'Music and creative spaces',
+  'General centre improvements',
+] as const;
+export type SpaceCategory = (typeof SPACE_CATEGORIES)[number];
+
+export const MEETING_TYPES = [
+  'Monthly Youth Leadership',
+  'Activity Planning',
+  'Space Review',
+  'Special Topic',
+] as const;
 
 export function openDatabase(dbPath?: string): DatabaseSync {
   const targetPath = dbPath ?? process.env.DATABASE_PATH ?? resolve(process.cwd(), 'data/youth.sqlite');
@@ -28,6 +48,13 @@ export function openDatabase(dbPath?: string): DatabaseSync {
   db.exec('PRAGMA journal_mode = WAL;');
   initSchema(db);
   return db;
+}
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
 }
 
 export function initSchema(db: DatabaseSync): void {
@@ -62,6 +89,12 @@ export function initSchema(db: DatabaseSync): void {
       body TEXT NOT NULL,
       is_anonymous INTEGER NOT NULL DEFAULT 1,
       optional_contact_note TEXT,
+      age_group TEXT NOT NULL DEFAULT 'Prefer not to say',
+      space_category TEXT,
+      reason TEXT,
+      expected_benefit TEXT,
+      before_description TEXT,
+      after_description TEXT,
       moderation_status TEXT NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected', 'changes_requested')),
       internal_moderation_note TEXT,
       moderated_by TEXT REFERENCES users(id),
@@ -77,26 +110,42 @@ export function initSchema(db: DatabaseSync): void {
       summary TEXT NOT NULL,
       submission_type TEXT NOT NULL CHECK (submission_type IN ('idea', 'activity', 'feedback', 'space_proposal')),
       contributor_category TEXT NOT NULL CHECK (contributor_category IN ('Student', 'Local Community Member')),
+      source_role TEXT NOT NULL DEFAULT 'public',
       stage TEXT NOT NULL CHECK (stage IN ('Suggested', 'Under Discussion', 'Approved', 'In Progress', 'Done')),
       responsibility_label TEXT NOT NULL DEFAULT 'Centre Youth & Staff Team',
       completion_update TEXT,
       is_space_improvement INTEGER NOT NULL DEFAULT 0,
+      space_category TEXT,
+      reason TEXT,
+      expected_benefit TEXT,
       before_description TEXT,
       after_description TEXT,
+      before_visual TEXT DEFAULT 'empty_corner',
+      after_visual TEXT DEFAULT 'reading_nook',
+      decision_note TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       completed_at TEXT
     );
   `);
 
-  // Safe migration for source_role on ideas
-  const ideaCols = db.prepare('PRAGMA table_info(ideas)').all() as Array<{ name: string }>;
-  if (!ideaCols.some((c) => c.name === 'source_role')) {
-    db.exec("ALTER TABLE ideas ADD COLUMN source_role TEXT NOT NULL DEFAULT 'public';");
-  }
+  // Safe migrations for existing databases
+  ensureColumn(db, 'submissions', 'age_group', "TEXT NOT NULL DEFAULT 'Prefer not to say'");
+  ensureColumn(db, 'submissions', 'space_category', 'TEXT');
+  ensureColumn(db, 'submissions', 'reason', 'TEXT');
+  ensureColumn(db, 'submissions', 'expected_benefit', 'TEXT');
+  ensureColumn(db, 'submissions', 'before_description', 'TEXT');
+  ensureColumn(db, 'submissions', 'after_description', 'TEXT');
+
+  ensureColumn(db, 'ideas', 'source_role', "TEXT NOT NULL DEFAULT 'public'");
+  ensureColumn(db, 'ideas', 'space_category', 'TEXT');
+  ensureColumn(db, 'ideas', 'reason', 'TEXT');
+  ensureColumn(db, 'ideas', 'expected_benefit', 'TEXT');
+  ensureColumn(db, 'ideas', 'before_visual', "TEXT DEFAULT 'empty_corner'");
+  ensureColumn(db, 'ideas', 'after_visual', "TEXT DEFAULT 'reading_nook'");
+  ensureColumn(db, 'ideas', 'decision_note', 'TEXT');
 
   db.exec(`
-
     CREATE TABLE IF NOT EXISTS idea_status_history (
       id TEXT PRIMARY KEY,
       idea_id TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
@@ -159,6 +208,7 @@ export function initSchema(db: DatabaseSync): void {
       location TEXT NOT NULL,
       facilitator_team TEXT NOT NULL,
       is_published INTEGER NOT NULL DEFAULT 1,
+      is_completed INTEGER NOT NULL DEFAULT 0,
       created_by TEXT REFERENCES users(id),
       created_at TEXT NOT NULL
     );
@@ -180,13 +230,16 @@ export function initSchema(db: DatabaseSync): void {
       centre_id TEXT NOT NULL REFERENCES centres(id) ON DELETE CASCADE,
       title TEXT NOT NULL,
       meeting_date TEXT NOT NULL,
+      meeting_type TEXT NOT NULL DEFAULT 'Monthly Youth Leadership',
       agenda TEXT NOT NULL,
       discussion_summary TEXT NOT NULL,
       decisions TEXT NOT NULL,
+      comments TEXT DEFAULT '',
       is_published INTEGER NOT NULL DEFAULT 0,
       confidential_notes TEXT,
       created_by TEXT REFERENCES users(id),
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      updated_at TEXT
     );
 
     CREATE TABLE IF NOT EXISTS meeting_actions (
@@ -209,6 +262,7 @@ export function initSchema(db: DatabaseSync): void {
       values_json TEXT NOT NULL,
       body TEXT NOT NULL,
       published_by TEXT REFERENCES users(id),
+      updated_by_label TEXT NOT NULL DEFAULT 'Centre Team',
       is_current INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
     );
@@ -226,4 +280,10 @@ export function initSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
   `);
+
+  ensureColumn(db, 'activities', 'is_completed', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'meetings', 'meeting_type', "TEXT NOT NULL DEFAULT 'Monthly Youth Leadership'");
+  ensureColumn(db, 'meetings', 'comments', "TEXT DEFAULT ''");
+  ensureColumn(db, 'meetings', 'updated_at', 'TEXT');
+  ensureColumn(db, 'charter_versions', 'updated_by_label', "TEXT NOT NULL DEFAULT 'Centre Team'");
 }
