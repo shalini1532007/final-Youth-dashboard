@@ -29,8 +29,8 @@ try {
     centreId,
     'Student',
     'activity',
-    '[Sample] Saturday acoustic music circle',
-    'Fictional presentation sample: Weekly 1-hour music jam for students who want to practice guitar, singing, and percussion together.',
+    'Saturday acoustic music circle',
+    'Weekly 1-hour music jam for students who want to practice guitar, singing, and percussion together.',
     'pending',
     null,
     null,
@@ -41,8 +41,8 @@ try {
     centreId,
     'Local Community Member',
     'space_proposal',
-    '[Sample] Welcome signboard near the main gate',
-    'Fictional presentation sample: Adding a colourful painted signboard at the entrance so first-time visitors can find the centre easily.',
+    'Welcome signboard near the main gate',
+    'Adding a colourful painted signboard at the entrance so first-time visitors can find the centre easily.',
     'pending',
     null,
     null,
@@ -53,8 +53,8 @@ try {
     centreId,
     'Student',
     'feedback',
-    '[Sample] Longer evening reading hours on Fridays',
-    'Fictional presentation sample: Keeping the quiet reading corner open 30 minutes longer on Fridays would help students preparing for exams.',
+    'Longer evening reading hours on Fridays',
+    'Keeping the quiet reading corner open 30 minutes longer on Fridays would help students preparing for exams.',
     'pending',
     null,
     null,
@@ -73,8 +73,8 @@ try {
   insertIdea.run(
     'pres-idea-1',
     centreId,
-    '[Sample] Quiet reading corner with floor cushions',
-    'Fictional presentation sample: Calm reading nook beside the window with washable floor cushions and a shared bookshelf.',
+    'Quiet reading corner with floor cushions',
+    'Calm reading nook beside the window with washable floor cushions and a shared bookshelf.',
     'space_proposal',
     'Student',
     'public',
@@ -91,8 +91,8 @@ try {
   insertIdea.run(
     'pres-idea-2',
     centreId,
-    '[Sample] Intergenerational board-game afternoon',
-    'Fictional presentation sample: Monthly afternoon where students and local community neighbours play chess, carrom, and word games.',
+    'Intergenerational board-game afternoon',
+    'Monthly afternoon where students and local community neighbours play chess, carrom, and word games.',
     'activity',
     'Local Community Member',
     'public',
@@ -109,8 +109,8 @@ try {
   insertIdea.run(
     'pres-idea-3',
     centreId,
-    '[Sample] Collaborative entrance wall mural',
-    'Fictional presentation sample: Youth-designed mural reflecting shared values of respect, safety, and inclusion on the main corridor wall.',
+    'Collaborative entrance wall mural',
+    'Youth-designed mural reflecting shared values of respect, safety, and inclusion on the main corridor wall.',
     'space_proposal',
     'Student',
     'public',
@@ -127,8 +127,8 @@ try {
   insertIdea.run(
     'pres-idea-4',
     centreId,
-    '[Sample] Peer-led digital skills & resume clinic',
-    'Fictional presentation sample: Weekly 45-minute peer session covering typing, email writing, and resume formatting.',
+    'Peer-led digital skills & resume clinic',
+    'Weekly 45-minute peer session covering typing, email writing, and resume formatting.',
     'idea',
     'Student',
     'public',
@@ -145,14 +145,14 @@ try {
   insertIdea.run(
     'pres-idea-5',
     centreId,
-    '[Sample] Filtered drinking-water refill station',
-    'Fictional presentation sample: Clean drinking-water refill station installed near the main hall to reduce plastic bottles.',
+    'Filtered drinking-water refill station',
+    'Clean drinking-water refill station installed near the main hall to reduce plastic bottles.',
     'space_proposal',
     'Local Community Member',
     'public',
     'Done',
     'Centre Facilitation Team',
-    'Filtered refill station installed and tested near the main hall door (fictional presentation example).',
+    'Filtered refill station installed and tested near the main hall door.',
     1,
     'No drinking-water point close to the main hall.',
     'Dedicated filtered refill station with clear signage beside the main hall door.',
@@ -163,8 +163,8 @@ try {
   insertIdea.run(
     'pres-idea-6',
     centreId,
-    '[Sample] Monthly open feedback circle',
-    'Fictional presentation sample: Staff-facilitated 30-minute listening circle on the last Friday of every month.',
+    'Monthly open feedback circle',
+    'Staff-facilitated 30-minute listening circle on the last Friday of every month.',
     'feedback',
     'Local Community Member',
     'staff',
@@ -184,19 +184,19 @@ try {
     INSERT OR IGNORE INTO idea_status_history (id, idea_id, from_stage, to_stage, actor_user_id, actor_label, note, created_at)
     VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
   `);
-  insertHist.run('pres-h-1', 'pres-idea-1', null, 'Suggested', 'Centre Facilitation Team', 'Approved for community view (sample).', '2026-11-05T10:05:00.000Z');
-  insertHist.run('pres-h-2', 'pres-idea-2', 'Suggested', 'Under Discussion', 'Activities & Clubs Team', 'Reviewing Saturday afternoon room slot (sample).', '2026-11-18T14:00:00.000Z');
-  insertHist.run('pres-h-3', 'pres-idea-3', 'Under Discussion', 'Approved', 'Youth Leadership Group', 'Approved at monthly meeting (sample).', '2026-11-28T16:00:00.000Z');
-  insertHist.run('pres-h-4', 'pres-idea-4', 'Approved', 'In Progress', 'Peer Learning Team', 'First two pilot clinics scheduled (sample).', '2026-12-08T12:00:00.000Z');
-  insertHist.run('pres-h-5', 'pres-idea-5', 'In Progress', 'Done', 'Centre Facilitation Team', 'Installed and checked for public use (sample).', '2026-12-02T17:00:00.000Z');
+  insertHist.run('pres-h-1', 'pres-idea-1', null, 'Suggested', 'Centre Facilitation Team', 'Approved for community view.', '2026-11-05T10:05:00.000Z');
+  insertHist.run('pres-h-2', 'pres-idea-2', 'Suggested', 'Under Discussion', 'Activities & Clubs Team', 'Reviewing Saturday afternoon room slot.', '2026-11-18T14:00:00.000Z');
+  insertHist.run('pres-h-3', 'pres-idea-3', 'Under Discussion', 'Approved', 'Youth Leadership Group', 'Approved at monthly meeting.', '2026-11-28T16:00:00.000Z');
+  insertHist.run('pres-h-4', 'pres-idea-4', 'Approved', 'In Progress', 'Peer Learning Team', 'First two pilot clinics scheduled.', '2026-12-08T12:00:00.000Z');
+  insertHist.run('pres-h-5', 'pres-idea-5', 'In Progress', 'Done', 'Centre Facilitation Team', 'Installed and checked for public use.', '2026-12-02T17:00:00.000Z');
 
   // Public progress comments
   const insertComment = db.prepare(`
     INSERT OR IGNORE INTO idea_progress_comments (id, idea_id, author_user_id, author_label, body, is_internal, created_at)
     VALUES (?, ?, NULL, ?, ?, 0, ?)
   `);
-  insertComment.run('pres-c-1', 'pres-idea-3', 'Art & Space Team', 'Three mural sketches are ready to share at the next meeting (sample).', '2026-12-01T15:00:00.000Z');
-  insertComment.run('pres-c-2', 'pres-idea-5', 'Centre Facilitation Team', 'Refill station is now open near the main hall (sample).', '2026-12-02T17:10:00.000Z');
+  insertComment.run('pres-c-1', 'pres-idea-3', 'Art & Space Team', 'Three mural sketches are ready to share at the next meeting.', '2026-12-01T15:00:00.000Z');
+  insertComment.run('pres-c-2', 'pres-idea-5', 'Centre Facilitation Team', 'Refill station is now open near the main hall.', '2026-12-02T17:10:00.000Z');
 
   // Community polls
   const insertPoll = db.prepare(`
@@ -206,16 +206,16 @@ try {
   insertPoll.run(
     'pres-poll-1',
     centreId,
-    '[Sample] Preferred time slot for new weekly clubs',
-    'Fictional presentation poll: Vote for the slot that works best for creative and peer-learning clubs.',
+    'Preferred time slot for new weekly clubs',
+    'Vote for the slot that works best for creative and peer-learning clubs.',
     '2026-12-01T10:00:00.000Z',
     '2027-01-31T18:00:00.000Z'
   );
   insertPoll.run(
     'pres-poll-2',
     centreId,
-    '[Sample] Next space improvement priority',
-    'Fictional presentation poll: Which approved space improvement should our teams focus on first?',
+    'Next space improvement priority',
+    'Which approved space improvement should our teams focus on first?',
     '2026-12-05T10:00:00.000Z',
     '2027-01-31T18:00:00.000Z'
   );
@@ -250,19 +250,19 @@ try {
     INSERT OR IGNORE INTO activities (id, centre_id, title, kind, description, schedule_text, event_date, location, facilitator_team, is_published, created_by, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, ?)
   `);
-  insertAct.run('pres-act-1', centreId, '[Sample] Art & Mural Club', 'club', 'Open studio for drawing, painting, and planning the entrance mural.', 'Every Tuesday, 4:00 PM – 5:30 PM', null, 'Creative Room', 'Art & Space Team', now);
-  insertAct.run('pres-act-2', centreId, '[Sample] Reading & Story Circle', 'club', 'Relaxed reading hour and book exchange for all ages.', 'Every Thursday, 4:30 PM – 5:30 PM', null, 'East Window Corner', 'Reading Club Team', now);
-  insertAct.run('pres-act-3', centreId, '[Sample] Peer Digital Skills Clinic', 'peer_learning', 'Youth-led clinic on typing, email writing, and resume basics.', 'Every Wednesday, 4:30 PM – 5:15 PM', null, 'Learning Lab', 'Peer Learning Team', now);
-  insertAct.run('pres-act-4', centreId, '[Sample] Community Open Afternoon', 'event', 'Welcome gathering for students, families, and local neighbours.', 'Saturday, 26 Dec 2026, 3:00 PM', '2026-12-26', 'Main Hall', 'Youth Leadership Group', now);
+  insertAct.run('pres-act-1', centreId, 'Art & Mural Club', 'club', 'Open studio for drawing, painting, and planning the entrance mural.', 'Every Tuesday, 4:00 PM – 5:30 PM', null, 'Creative Room', 'Art & Space Team', now);
+  insertAct.run('pres-act-2', centreId, 'Reading & Story Circle', 'club', 'Relaxed reading hour and book exchange for all ages.', 'Every Thursday, 4:30 PM – 5:30 PM', null, 'East Window Corner', 'Reading Club Team', now);
+  insertAct.run('pres-act-3', centreId, 'Peer Digital Skills Clinic', 'peer_learning', 'Youth-led clinic on typing, email writing, and resume basics.', 'Every Wednesday, 4:30 PM – 5:15 PM', null, 'Learning Lab', 'Peer Learning Team', now);
+  insertAct.run('pres-act-4', centreId, 'Community Open Afternoon', 'event', 'Welcome gathering for students, families, and local neighbours.', 'Saturday, 26 Dec 2026, 3:00 PM', '2026-12-26', 'Main Hall', 'Youth Leadership Group', now);
 
   // Shared-responsibility rota
   const insertRota = db.prepare(`
     INSERT OR IGNORE INTO rota_items (id, centre_id, task_title, area, schedule_label, assigned_team, status, is_published, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
-  insertRota.run('pres-rota-1', centreId, '[Sample] Arrange chairs and welcome desk', 'Main Hall', 'Tue & Thu, 3:45 PM', 'Welcome & Setup Team', 'open', now);
-  insertRota.run('pres-rota-2', centreId, '[Sample] Clean brushes and store art supplies', 'Creative Room', 'Tuesdays, 5:30 PM', 'Art & Space Team', 'completed', now);
-  insertRota.run('pres-rota-3', centreId, '[Sample] Tidy reading corner bookshelf', 'East Window Corner', 'Fridays, 5:00 PM', 'Reading Club Team', 'open', now);
+  insertRota.run('pres-rota-1', centreId, 'Arrange chairs and welcome desk', 'Main Hall', 'Tue & Thu, 3:45 PM', 'Welcome & Setup Team', 'open', now);
+  insertRota.run('pres-rota-2', centreId, 'Clean brushes and store art supplies', 'Creative Room', 'Tuesdays, 5:30 PM', 'Art & Space Team', 'completed', now);
+  insertRota.run('pres-rota-3', centreId, 'Tidy reading corner bookshelf', 'East Window Corner', 'Fridays, 5:00 PM', 'Reading Club Team', 'open', now);
 
   // Monthly meeting & follow-up actions
   db.prepare(`
@@ -271,10 +271,10 @@ try {
   `).run(
     'pres-meet-1',
     centreId,
-    '[Sample] Monthly Youth Leadership Meeting — December 2026',
+    'Monthly Youth Leadership Meeting — December 2026',
     '2026-12-22',
     '1. Review mural sketches\n2. Finalise reading corner cushions\n3. Plan January club timetable',
-    'Reviewed mural ideas and celebrated completion of the water refill station (fictional presentation data).',
+    'Reviewed mural ideas and celebrated completion of the water refill station.',
     'Approved entrance mural theme and launched weekly club-time poll.',
     now
   );
@@ -283,20 +283,20 @@ try {
     INSERT OR IGNORE INTO meeting_actions (id, meeting_id, centre_id, action_text, owner_team, due_date, status, is_published, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
-  insertMA.run('pres-ma-1', 'pres-meet-1', centreId, '[Sample] Post mural colour palette on noticeboard', 'Art & Space Team', '2026-12-28', 'in_progress', now);
-  insertMA.run('pres-ma-2', 'pres-meet-1', centreId, '[Sample] Collect cushion preferences from reading club', 'Space & Environment Team', '2027-01-05', 'open', now);
+  insertMA.run('pres-ma-1', 'pres-meet-1', centreId, 'Post mural colour palette on noticeboard', 'Art & Space Team', '2026-12-28', 'in_progress', now);
+  insertMA.run('pres-ma-2', 'pres-meet-1', centreId, 'Collect cushion preferences from reading club', 'Space & Environment Team', '2027-01-05', 'open', now);
 
   // Noticeboard announcements
   const insertAnn = db.prepare(`
     INSERT OR IGNORE INTO announcements (id, centre_id, title, body, category, is_published, published_by, published_at, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, 1, NULL, ?, NULL, ?)
   `);
-  insertAnn.run('pres-ann-1', centreId, '[Sample] Water Refill Station Open', 'Thanks to a community proposal, our filtered drinking-water refill station is ready near the main hall.', 'improvement', '2026-12-03T10:00:00.000Z', now);
-  insertAnn.run('pres-ann-2', centreId, '[Sample] Youth Leadership Meeting — 22 Dec', 'Youth Leadership Group representatives will review mural sketches and January club schedules.', 'meeting', '2026-12-12T09:00:00.000Z', now);
-  insertAnn.run('pres-ann-3', centreId, '[Sample] Community Open Afternoon', 'Join students and neighbours on Saturday, 26 Dec at 3:00 PM in the Main Hall.', 'event', '2026-12-15T12:00:00.000Z', now);
+  insertAnn.run('pres-ann-1', centreId, 'Water Refill Station Open', 'Thanks to a community proposal, our filtered drinking-water refill station is ready near the main hall.', 'improvement', '2026-12-03T10:00:00.000Z', now);
+  insertAnn.run('pres-ann-2', centreId, 'Youth Leadership Meeting — 22 Dec', 'Youth Leadership Group representatives will review mural sketches and January club schedules.', 'meeting', '2026-12-12T09:00:00.000Z', now);
+  insertAnn.run('pres-ann-3', centreId, 'Community Open Afternoon', 'Join students and neighbours on Saturday, 26 Dec at 3:00 PM in the Main Hall.', 'event', '2026-12-15T12:00:00.000Z', now);
 
   db.exec('COMMIT;');
-  console.log('Presentation sample data added cleanly (clearly labeled [Sample]).');
+  console.log('Presentation data seeded cleanly.');
   console.log('Counts:', {
     submissions: (db.prepare('SELECT COUNT(*) AS c FROM submissions').get() as { c: number }).c,
     ideas: (db.prepare('SELECT COUNT(*) AS c FROM ideas').get() as { c: number }).c,

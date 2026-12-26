@@ -2,56 +2,17 @@ import type { DatabaseSync } from 'node:sqlite';
 import { hashPassword } from './security.ts';
 
 /**
- * Clean production & prototype base: creates Thriving Centre, fictional test
- * accounts (staff.demo / youth.demo), the 7-value Youth Space Charter, and safe
- * fictional sample records when the database is empty.
+ * Clean production base: creates Thriving Centre, the 7-value Youth Space Charter,
+ * and initial community records when the database is empty.
  */
-function ensurePrototypeAccounts(db: DatabaseSync, centreId: string, now: string): void {
-  const findUser = db.prepare('SELECT id FROM users WHERE centre_id = ? AND username = ?');
-  const insertUser = db.prepare(`
-    INSERT INTO users (id, centre_id, username, display_name, role, team_label, password_hash, is_active, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-  `);
-  if (!findUser.get(centreId, 'staff.demo')) {
-    insertUser.run(
-      'user-staff-prototype',
-      centreId,
-      'staff.demo',
-      'Centre Facilitator (Test)',
-      'staff',
-      'Centre Facilitation Team',
-      hashPassword('StaffDemo2026!'),
-      now
-    );
-  }
-  if (!findUser.get(centreId, 'youth.demo')) {
-    insertUser.run(
-      'user-youth-prototype',
-      centreId,
-      'youth.demo',
-      'Youth Leader (Test)',
-      'youth_leader',
-      'Youth Leadership Group',
-      hashPassword('YouthDemo2026!'),
-      now
-    );
-  }
-}
-
 export function seedProductionBase(db: DatabaseSync): void {
   const now = new Date().toISOString();
   const existing = db.prepare('SELECT COUNT(*) AS count FROM centres').get() as { count: number };
-  if (existing.count > 0) {
-    const centre = db.prepare("SELECT id FROM centres WHERE slug = 'thriving-centre'").get() as { id: string } | undefined;
-    if (centre) {
-      ensurePrototypeAccounts(db, centre.id, now);
-    }
-    return;
-  }
+  if (existing.count > 0) return;
 
   const centreId = 'centre-main';
-  const staffId = 'user-staff-prototype';
-  const youthId = 'user-youth-prototype';
+  const staffId: string | null = null;
+  const youthId: string | null = null;
 
   db.exec('BEGIN IMMEDIATE;');
   try {
@@ -66,8 +27,6 @@ export function seedProductionBase(db: DatabaseSync): void {
       'Need direct support or have a safeguarding concern? Please speak directly with a Centre Facilitator at the front desk.',
       now
     );
-
-    ensurePrototypeAccounts(db, centreId, now);
 
     // Youth Space Charter with all 7 shared values
     db.prepare(`
@@ -109,7 +68,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Student',
       'space_proposal',
-      '[Sample] Quiet reading corner with floor cushions',
+      'Quiet reading corner with floor cushions',
       'A calm corner near the east window with floor cushions and a shared bookshelf for quiet study and reading.',
       '15-18',
       'Reading and learning areas',
@@ -118,7 +77,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'Unused corner beside the east window with stacked spare chairs.',
       'Low reading shelf, washable floor cushions, and warm reading lamp.',
       'approved',
-      'Fictional sample approved for tracker.',
+      'Approved for tracker.',
       staffId,
       '2026-11-05T10:05:00.000Z',
       '2026-11-05T10:00:00.000Z'
@@ -128,7 +87,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Local Community Member',
       'activity',
-      '[Sample] Intergenerational board-game afternoon',
+      'Intergenerational board-game afternoon',
       'Monthly afternoon where students and local community neighbours play chess, carrom, and word games together.',
       '19+',
       null,
@@ -137,7 +96,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       null,
       null,
       'approved',
-      'Fictional sample routed to Activities & Clubs Team.',
+      'Routed to Activities & Clubs Team.',
       staffId,
       '2026-11-12T12:00:00.000Z',
       '2026-11-12T11:30:00.000Z'
@@ -147,7 +106,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Student',
       'space_proposal',
-      '[Sample] Collaborative entrance wall mural',
+      'Collaborative entrance wall mural',
       'Paint a youth-designed mural reflecting shared values of respect, safety, and inclusion on the main hallway wall.',
       '15-18',
       'Art and decoration',
@@ -156,7 +115,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'Plain scuffed white hallway wall near the main entrance.',
       'Colourful community-painted mural celebrating youth leadership values.',
       'approved',
-      'Fictional sample approved at Youth Leadership meeting.',
+      'Approved at Youth Leadership meeting.',
       staffId,
       '2026-11-28T16:00:00.000Z',
       '2026-11-20T09:00:00.000Z'
@@ -166,7 +125,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Student',
       'idea',
-      '[Sample] Peer-led digital skills & resume clinic',
+      'Peer-led digital skills & resume clinic',
       'Weekly 45-minute peer session helping students practice typing, email writing, and resume formatting.',
       'Under 15',
       null,
@@ -175,7 +134,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       null,
       null,
       'approved',
-      'Fictional sample assigned to Peer Learning Team.',
+      'Assigned to Peer Learning Team.',
       staffId,
       '2026-12-01T11:00:00.000Z',
       '2026-11-25T10:15:00.000Z'
@@ -185,7 +144,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Local Community Member',
       'space_proposal',
-      '[Sample] Filtered drinking-water refill station',
+      'Filtered drinking-water refill station',
       'Clean drinking-water refill station installed near the main hall to reduce single-use plastic bottles.',
       '19+',
       'General centre improvements',
@@ -194,7 +153,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'No drinking-water point close to the main hall.',
       'Dedicated filtered refill station with clear signage beside the main hall door.',
       'approved',
-      'Fictional sample completed.',
+      'Completed improvement.',
       staffId,
       '2026-12-02T17:00:00.000Z',
       '2026-10-18T10:00:00.000Z'
@@ -204,7 +163,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Student',
       'space_proposal',
-      '[Sample] Acoustic music & conversation corner',
+      'Acoustic music & conversation corner',
       'Set up a small bench and storage rack for acoustic instruments in the music corner.',
       'Under 15',
       'Music and creative spaces',
@@ -223,7 +182,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Local Community Member',
       'space_proposal',
-      '[Sample] Welcome signboard near the main gate',
+      'Welcome signboard near the main gate',
       'Adding a colourful painted signboard at the entrance so first-time visitors can find the centre easily.',
       '19+',
       'Art and decoration',
@@ -242,7 +201,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       centreId,
       'Student',
       'feedback',
-      '[Sample] Longer evening reading hours on Fridays',
+      'Longer evening reading hours on Fridays',
       'Keeping the quiet reading corner open 30 minutes longer on Fridays would help students preparing for exams.',
       'Under 15',
       null,
@@ -271,7 +230,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'sample-idea-1',
       centreId,
       'sample-sub-1',
-      '[Sample] Quiet reading corner with floor cushions',
+      'Quiet reading corner with floor cushions',
       'Calm reading nook beside the window with washable floor cushions and a shared bookshelf.',
       'space_proposal',
       'Student',
@@ -296,7 +255,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'sample-idea-2',
       centreId,
       'sample-sub-2',
-      '[Sample] Intergenerational board-game afternoon',
+      'Intergenerational board-game afternoon',
       'Monthly afternoon where students and local community neighbours play chess, carrom, and word games.',
       'activity',
       'Local Community Member',
@@ -321,7 +280,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'sample-idea-3',
       centreId,
       'sample-sub-3',
-      '[Sample] Collaborative entrance wall mural',
+      'Collaborative entrance wall mural',
       'Youth-designed mural reflecting shared values of respect, safety, and inclusion on the main corridor wall.',
       'space_proposal',
       'Student',
@@ -346,7 +305,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'sample-idea-4',
       centreId,
       'sample-sub-4',
-      '[Sample] Peer-led digital skills & resume clinic',
+      'Peer-led digital skills & resume clinic',
       'Weekly 45-minute peer session covering typing, email writing, and resume formatting.',
       'idea',
       'Student',
@@ -371,7 +330,7 @@ export function seedProductionBase(db: DatabaseSync): void {
       'sample-idea-5',
       centreId,
       'sample-sub-5',
-      '[Sample] Filtered drinking-water refill station',
+      'Filtered drinking-water refill station',
       'Clean drinking-water refill station installed near the main hall to reduce plastic bottles.',
       'space_proposal',
       'Local Community Member',
@@ -420,7 +379,7 @@ export function seedProductionBase(db: DatabaseSync): void {
     insertPoll.run(
       'sample-poll-1',
       centreId,
-      '[Sample] Preferred time slot for new weekly clubs',
+      'Preferred time slot for new weekly clubs',
       'Vote for the weekly time slot that works best for creative and peer-learning clubs.',
       staffId,
       '2026-12-01T10:00:00.000Z',
@@ -429,7 +388,7 @@ export function seedProductionBase(db: DatabaseSync): void {
     insertPoll.run(
       'sample-poll-2',
       centreId,
-      '[Sample] Next space improvement priority',
+      'Next space improvement priority',
       'Which approved space improvement should our teams start first?',
       staffId,
       '2026-12-05T10:00:00.000Z',
@@ -466,22 +425,22 @@ export function seedProductionBase(db: DatabaseSync): void {
       INSERT INTO activities (id, centre_id, title, kind, description, schedule_text, event_date, location, facilitator_team, is_published, is_completed, created_by, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
     `);
-    insertAct.run('sample-act-1', centreId, '[Sample] Art & Mural Club', 'club', 'Open studio for drawing, painting, and planning the entrance mural.', 'Every Tuesday, 4:00 PM – 5:30 PM', null, 'Creative Room', 'Art & Space Team', 0, youthId, now);
-    insertAct.run('sample-act-2', centreId, '[Sample] Reading & Story Circle', 'club', 'Relaxed reading hour and book exchange for all ages.', 'Every Thursday, 4:30 PM – 5:30 PM', null, 'East Window Corner', 'Reading Club Team', 0, youthId, now);
-    insertAct.run('sample-act-3', centreId, '[Sample] Peer Digital Skills Clinic', 'peer_learning', 'Youth-led clinic covering typing, email writing, and resume formatting basics.', 'Every Wednesday, 4:30 PM – 5:15 PM', null, 'Learning Lab', 'Peer Learning Team', 0, staffId, now);
-    insertAct.run('sample-act-4', centreId, '[Sample] Community Open Afternoon', 'event', 'Welcome gathering for students, families, and local neighbours to explore centre clubs.', 'Saturday, 09 Jan 2027, 3:00 PM', '2027-01-09', 'Main Hall', 'Youth Leadership Group', 0, staffId, now);
-    insertAct.run('sample-act-5', centreId, '[Sample] Intergenerational Board-Game Event', 'event', 'Friendly afternoon of chess, carrom, and word games for students and community members.', 'Saturday, 16 Jan 2027, 2:30 PM', '2027-01-16', 'Main Hall', 'Activities & Clubs Team', 0, staffId, now);
-    insertAct.run('sample-act-6', centreId, '[Sample] Safe Online Research Workshop (Completed)', 'peer_learning', 'Peer-facilitated workshop helping 18 students verify online information safely.', 'Completed on 12 Dec 2026', '2026-12-12', 'Learning Lab', 'Peer Learning Team', 1, staffId, now);
-    insertAct.run('sample-act-7', centreId, '[Sample] Winter Games & Conversation Evening (Completed)', 'activity', 'Youth-organised community games evening and listening circle.', 'Completed on 05 Dec 2026', '2026-12-05', 'Main Hall', 'Games & Conversation Club', 1, youthId, now);
+    insertAct.run('sample-act-1', centreId, 'Art & Mural Club', 'club', 'Open studio for drawing, painting, and planning the entrance mural.', 'Every Tuesday, 4:00 PM – 5:30 PM', null, 'Creative Room', 'Art & Space Team', 0, youthId, now);
+    insertAct.run('sample-act-2', centreId, 'Reading & Story Circle', 'club', 'Relaxed reading hour and book exchange for all ages.', 'Every Thursday, 4:30 PM – 5:30 PM', null, 'East Window Corner', 'Reading Club Team', 0, youthId, now);
+    insertAct.run('sample-act-3', centreId, 'Peer Digital Skills Clinic', 'peer_learning', 'Youth-led clinic covering typing, email writing, and resume formatting basics.', 'Every Wednesday, 4:30 PM – 5:15 PM', null, 'Learning Lab', 'Peer Learning Team', 0, staffId, now);
+    insertAct.run('sample-act-4', centreId, 'Community Open Afternoon', 'event', 'Welcome gathering for students, families, and local neighbours to explore centre clubs.', 'Saturday, 09 Jan 2027, 3:00 PM', '2027-01-09', 'Main Hall', 'Youth Leadership Group', 0, staffId, now);
+    insertAct.run('sample-act-5', centreId, 'Intergenerational Board-Game Event', 'event', 'Friendly afternoon of chess, carrom, and word games for students and community members.', 'Saturday, 16 Jan 2027, 2:30 PM', '2027-01-16', 'Main Hall', 'Activities & Clubs Team', 0, staffId, now);
+    insertAct.run('sample-act-6', centreId, 'Safe Online Research Workshop (Completed)', 'peer_learning', 'Peer-facilitated workshop helping 18 students verify online information safely.', 'Completed on 12 Dec 2026', '2026-12-12', 'Learning Lab', 'Peer Learning Team', 1, staffId, now);
+    insertAct.run('sample-act-7', centreId, 'Winter Games & Conversation Evening (Completed)', 'activity', 'Youth-organised community games evening and listening circle.', 'Completed on 05 Dec 2026', '2026-12-05', 'Main Hall', 'Games & Conversation Club', 1, youthId, now);
 
     // Shared-responsibility rota
     const insertRota = db.prepare(`
       INSERT INTO rota_items (id, centre_id, task_title, area, schedule_label, assigned_team, status, is_published, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
     `);
-    insertRota.run('sample-rota-1', centreId, '[Sample] Arrange chairs and welcome desk', 'Main Hall', 'Tue & Thu, 3:45 PM', 'Welcome & Setup Team', 'open', now);
-    insertRota.run('sample-rota-2', centreId, '[Sample] Clean brushes and store art supplies', 'Creative Room', 'Tuesdays, 5:30 PM', 'Art & Space Team', 'completed', now);
-    insertRota.run('sample-rota-3', centreId, '[Sample] Tidy reading corner bookshelf', 'East Window Corner', 'Fridays, 5:00 PM', 'Reading Club Team', 'open', now);
+    insertRota.run('sample-rota-1', centreId, 'Arrange chairs and welcome desk', 'Main Hall', 'Tue & Thu, 3:45 PM', 'Welcome & Setup Team', 'open', now);
+    insertRota.run('sample-rota-2', centreId, 'Clean brushes and store art supplies', 'Creative Room', 'Tuesdays, 5:30 PM', 'Art & Space Team', 'completed', now);
+    insertRota.run('sample-rota-3', centreId, 'Tidy reading corner bookshelf', 'East Window Corner', 'Fridays, 5:00 PM', 'Reading Club Team', 'open', now);
 
     // Meetings & follow-up actions
     const insertMeet = db.prepare(`
@@ -491,7 +450,7 @@ export function seedProductionBase(db: DatabaseSync): void {
     insertMeet.run(
       'sample-meet-1',
       centreId,
-      '[Sample] Monthly Youth Leadership Meeting — January 2027',
+      'Monthly Youth Leadership Meeting — January 2027',
       '2027-01-12',
       'Monthly Youth Leadership',
       '1. Review entrance mural colour sketches\n2. Plan reading corner cushions\n3. Coordinate January club timetable',
@@ -506,7 +465,7 @@ export function seedProductionBase(db: DatabaseSync): void {
     insertMeet.run(
       'sample-meet-2',
       centreId,
-      '[Sample] Space Review Working Session — December 2026',
+      'Space Review Working Session — December 2026',
       '2026-12-14',
       'Space Review',
       '1. Inspect water refill station\n2. Review quiet reading corner proposal',
@@ -523,18 +482,18 @@ export function seedProductionBase(db: DatabaseSync): void {
       INSERT INTO meeting_actions (id, meeting_id, centre_id, action_text, owner_team, due_date, status, is_published, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
     `);
-    insertMA.run('sample-ma-1', 'sample-meet-1', centreId, '[Sample] Post mural colour palette on noticeboard', 'Art & Space Team', '2027-01-15', 'in_progress', now);
-    insertMA.run('sample-ma-2', 'sample-meet-1', centreId, '[Sample] Gather floor cushion size options from reading club', 'Space & Environment Team', '2027-01-20', 'open', now);
-    insertMA.run('sample-ma-3', 'sample-meet-2', centreId, '[Sample] Place reusable cup signage beside water station', 'Centre Facilitation Team', '2026-12-18', 'done', now);
+    insertMA.run('sample-ma-1', 'sample-meet-1', centreId, 'Post mural colour palette on noticeboard', 'Art & Space Team', '2027-01-15', 'in_progress', now);
+    insertMA.run('sample-ma-2', 'sample-meet-1', centreId, 'Gather floor cushion size options from reading club', 'Space & Environment Team', '2027-01-20', 'open', now);
+    insertMA.run('sample-ma-3', 'sample-meet-2', centreId, 'Place reusable cup signage beside water station', 'Centre Facilitation Team', '2026-12-18', 'done', now);
 
     // Noticeboard announcements
     const insertAnn = db.prepare(`
       INSERT INTO announcements (id, centre_id, title, body, category, is_published, published_by, published_at, expires_at, created_at)
       VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?)
     `);
-    insertAnn.run('sample-ann-1', centreId, '[Sample] Filtered Water Refill Station Open', 'Thanks to a community space proposal, our filtered drinking-water refill station is ready near the main hall.', 'improvement', staffId, '2026-12-03T10:00:00.000Z', now);
-    insertAnn.run('sample-ann-2', centreId, '[Sample] Next Youth Leadership Meeting — 12 Jan', 'Youth Leadership Group representatives will review mural sketches and January club schedules.', 'meeting', staffId, '2026-12-12T09:00:00.000Z', now);
-    insertAnn.run('sample-ann-3', centreId, '[Sample] Community Open Afternoon', 'Join students and local neighbours on Saturday, 09 Jan at 3:00 PM in the Main Hall.', 'event', staffId, '2026-12-15T12:00:00.000Z', now);
+    insertAnn.run('sample-ann-1', centreId, 'Filtered Water Refill Station Open', 'Thanks to a community space proposal, our filtered drinking-water refill station is ready near the main hall.', 'improvement', staffId, '2026-12-03T10:00:00.000Z', now);
+    insertAnn.run('sample-ann-2', centreId, 'Next Youth Leadership Meeting — 12 Jan', 'Youth Leadership Group representatives will review mural sketches and January club schedules.', 'meeting', staffId, '2026-12-12T09:00:00.000Z', now);
+    insertAnn.run('sample-ann-3', centreId, 'Community Open Afternoon', 'Join students and local neighbours on Saturday, 09 Jan at 3:00 PM in the Main Hall.', 'event', staffId, '2026-12-15T12:00:00.000Z', now);
 
     db.exec('COMMIT;');
   } catch (err) {

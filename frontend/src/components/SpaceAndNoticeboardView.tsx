@@ -80,10 +80,6 @@ const KIND_LABELS: Record<string, string> = {
   peer_learning: 'Peer Learning',
 };
 
-function isSimulatedItem(title: string): boolean {
-  return title.includes('[Sample]');
-}
-
 function getSpaceDesignBadge(stage: string): { label: string; className: string } {
   if (stage === 'Done') return { label: 'Completed Improvement (Done)', className: 'badge-primary' };
   if (stage === 'In Progress') return { label: 'Approved & In Progress', className: 'badge-primary' };
@@ -338,9 +334,6 @@ export function SpaceAndNoticeboardView({
     const rotaCount = space.rota.length;
     const spaceChangesCount = space.spaceImprovements.length;
     const scheduleCount = space.activities.length + rotaCount;
-    const hasSimulated =
-      space.activities.some((a) => isSimulatedItem(a.title)) ||
-      space.rota.some((r) => isSimulatedItem(r.task_title));
 
     const filteredActivities =
       spaceFilter === 'all' || spaceFilter === 'schedule' || spaceFilter === 'rota' || spaceFilter === 'change_space'
@@ -360,15 +353,6 @@ export function SpaceAndNoticeboardView({
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <section className="card">
-          {hasSimulated && (
-            <div className="alert alert-info" role="note" style={{ marginBottom: '12px' }}>
-              <strong>Simulated content notice:</strong> Entries labelled{' '}
-              <span className="badge badge-accent">Simulated sample</span> are fictional demonstration
-              records reused from the shared centre database tables (<code>activities</code>,{' '}
-              <code>rota_items</code>, and <code>ideas</code>).
-            </div>
-          )}
-
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '12px' }}>
             <div>
               <h2 style={{ marginBottom: '4px' }}>Schedule, Events, Clubs, Rota &amp; Change the Space</h2>
@@ -416,7 +400,6 @@ export function SpaceAndNoticeboardView({
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           <span className={`badge ${statusBadge.className}`}>{statusBadge.label}</span>
                           {sp.space_category && <span className="badge">{sp.space_category}</span>}
-                          {isSimulatedItem(sp.title) && <span className="badge badge-accent">Simulated sample</span>}
                         </div>
                         <span className="muted">Team: {sp.responsibility_label}</span>
                       </div>
@@ -469,9 +452,6 @@ export function SpaceAndNoticeboardView({
                         <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
                           {r.status === 'completed' ? 'Completed' : 'Shared Duty'}
                         </span>
-                        {isSimulatedItem(r.task_title) && (
-                          <span className="badge badge-accent">Simulated sample</span>
-                        )}
                       </div>
                     </div>
                     <h4 style={{ margin: '4px 0 8px' }}>{r.task_title}</h4>
@@ -509,9 +489,6 @@ export function SpaceAndNoticeboardView({
                           <Calendar size={13} aria-hidden="true" /> {a.event_date}
                         </span>
                       )}
-                      {isSimulatedItem(a.title) && (
-                        <span className="badge badge-accent">Simulated sample</span>
-                      )}
                     </div>
                     <strong>{a.title}</strong>
                     <p className="muted" style={{ margin: '4px 0' }}>{a.description}</p>
@@ -541,9 +518,6 @@ export function SpaceAndNoticeboardView({
                     <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
                       {r.status === 'completed' ? 'Completed' : 'Rota Duty'}
                     </span>
-                    {isSimulatedItem(r.task_title) && (
-                      <span className="badge badge-accent">Simulated sample</span>
-                    )}
                   </div>
                   <strong>{r.task_title}</strong>
                   <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px' }}>
@@ -570,9 +544,6 @@ export function SpaceAndNoticeboardView({
                     <span className="badge badge-primary">{KIND_LABELS[a.kind] ?? a.kind}</span>
                     {a.is_completed === 1 && <span className="badge badge-primary">Completed</span>}
                     {a.event_date && <span className="badge badge-accent">{a.event_date}</span>}
-                    {isSimulatedItem(a.title) && (
-                      <span className="badge badge-accent">Simulated sample</span>
-                    )}
                   </div>
                   <h3 style={{ margin: '8px 0 4px' }}>{a.title}</h3>
                   <p>{a.description}</p>
@@ -597,9 +568,6 @@ export function SpaceAndNoticeboardView({
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                     <strong>{r.task_title}</strong>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {isSimulatedItem(r.task_title) && (
-                        <span className="badge badge-accent">Simulated sample</span>
-                      )}
                       <span className={`badge ${r.status === 'completed' ? 'badge-primary' : ''}`}>
                         {r.status === 'completed' ? 'Completed' : 'Shared Duty'}
                       </span>

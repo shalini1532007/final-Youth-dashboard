@@ -84,7 +84,7 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
       <section className="card" aria-labelledby="login-heading">
         <span className="badge badge-primary">
           <ShieldCheck size={14} aria-hidden="true" />
-          {isSupabaseConfigured ? 'Supabase Auth + Prototype Demo Sign-In' : 'Prototype Demo Sign-In'}
+          {isSupabaseConfigured ? 'Supabase Auth Connected' : 'Staff & Youth Leader Sign-In'}
         </span>
 
         <h2 id="login-heading" style={{ marginTop: '12px', marginBottom: '4px' }}>
@@ -110,7 +110,7 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
               autoComplete="username"
               value={emailOrUser}
               onChange={(e) => setEmailOrUser(e.target.value)}
-              placeholder={isSupabaseConfigured ? 'Email or test username (e.g. staff.demo)' : 'staff.demo or youth.demo'}
+              placeholder="staff@yourcentre.org"
               required
             />
           </div>
@@ -134,31 +134,6 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
             {loading ? t.login.signingIn : t.login.signInBtn}
           </button>
         </form>
-
-        <div className="alert alert-info" style={{ marginTop: '16px', marginBottom: 0 }}>
-          <strong>Demo Sign-In — Fictional Prototype Test Accounts</strong>
-          <p className="muted" style={{ margin: '4px 0 8px' }}>
-            Use these fictional accounts to test role-based access (Staff vs Youth Leader):
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={loading}
-              onClick={() => void signInWithCredentials('staff.demo', 'StaffDemo2026!')}
-            >
-              Demo Sign-In: Staff Facilitator
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={loading}
-              onClick={() => void signInWithCredentials('youth.demo', 'YouthDemo2026!')}
-            >
-              Demo Sign-In: Youth Leader
-            </button>
-          </div>
-        </div>
       </section>
 
       <aside className="card" aria-labelledby="qr-heading" style={{ textAlign: 'center', background: 'var(--surface-alt)' }}>

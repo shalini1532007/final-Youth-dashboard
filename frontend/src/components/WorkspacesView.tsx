@@ -117,7 +117,7 @@ export function WorkspacesView({
 
   // Staff Admin extra state
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
-  const [modFilter, setModFilter] = useState<'pending' | 'all'>('pending');
+  const [modFilter, setModFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [ideas, setIdeas] = useState<IdeaAdminRow[]>([]);
   const [analytics, setAnalytics] = useState<Record<string, number> | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
@@ -206,10 +206,17 @@ export function WorkspacesView({
         method: 'POST',
         body: JSON.stringify({
           action,
+          ...(action === 'approve' ? { initial_stage: 'Approved' } : {}),
           internal_moderation_note: modNotes[id] || undefined,
         }),
       });
-      notify(`Submission marked ${action}.`);
+      notify(
+        action === 'approve'
+          ? 'Idea Accepted Successfully'
+          : action === 'reject'
+          ? 'Idea Rejected'
+          : 'Changes requested.'
+      );
       await loadWorkspace();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Moderation failed.', true);
@@ -790,7 +797,7 @@ export function WorkspacesView({
               <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                   <h3 style={{ margin: 0 }}>{t.admin.moderationQueue}</h3>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       className={`btn btn-sm ${modFilter === 'pending' ? 'btn-primary' : ''}`}
                       onClick={() => setModFilter('pending')}
@@ -798,19 +805,47 @@ export function WorkspacesView({
                       Pending ({submissions.filter((s) => s.moderation_status === 'pending').length})
                     </button>
                     <button
+                      className={`btn btn-sm ${modFilter === 'approved' ? 'btn-primary' : ''}`}
+                      onClick={() => setModFilter('approved')}
+                    >
+                      Accepted ({submissions.filter((s) => s.moderation_status === 'approved').length})
+                    </button>
+                    <button
+                      className={`btn btn-sm ${modFilter === 'rejected' ? 'btn-primary' : ''}`}
+                      onClick={() => setModFilter('rejected')}
+                    >
+                      Rejected ({submissions.filter((s) => s.moderation_status === 'rejected').length})
+                    </button>
+                    <button
                       className={`btn btn-sm ${modFilter === 'all' ? 'btn-primary' : ''}`}
                       onClick={() => setModFilter('all')}
                     >
-                      All ({submissions.length})
+                      All Submissions ({submissions.length})
                     </button>
                   </div>
                 </div>
                 {submissions
-                  .filter((s) => modFilter === 'all' || s.moderation_status === 'pending')
+                  .filter((s) => modFilter === 'all' || s.moderation_status === modFilter)
                   .map((s) => (
                     <div key={s.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <span className="badge badge-primary">{s.moderation_status}</span>
+                        <span
+                          className={`badge ${
+                            s.moderation_status === 'approved'
+                              ? 'badge-primary'
+                              : s.moderation_status === 'rejected'
+                              ? 'badge-danger'
+                              : 'badge-accent'
+                          }`}
+                        >
+                          {s.moderation_status === 'approved'
+                            ? 'Accepted'
+                            : s.moderation_status === 'rejected'
+                            ? 'Rejected'
+                            : s.moderation_status === 'pending'
+                            ? 'Pending'
+                            : s.moderation_status}
+                        </span>
                         <span className="badge">{s.contributor_category}</span>
                         <span className="badge">{s.submission_type}</span>
                         <span className="badge">{s.is_anonymous ? 'Anonymous' : 'Named/Contactable'}</span>
@@ -825,20 +860,30 @@ export function WorkspacesView({
                           onChange={(e) => setModNotes((prev) => ({ ...prev, [s.id]: e.target.value }))}
                         />
                       </div>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <button className="btn btn-sm btn-primary" onClick={() => void moderate(s.id, 'approve')}>
-                          {t.admin.approveBtn}
-                        </button>
-                        <button className="btn btn-sm" onClick={() => void moderate(s.id, 'request_changes')}>
-                          {t.admin.requestChangesBtn}
-                        </button>
-                        <button className="btn btn-sm" onClick={() => void moderate(s.id, 'reject')}>
-                          {t.admin.rejectBtn}
-                        </button>
-                      </div>
+                      {s.moderation_status === 'pending' && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <button
+                            className="btn btn-sm"
+                            style={{ background: '#15803d', borderColor: '#15803d', color: '#ffffff', minWidth: '110px' }}
+                            onClick={() => void moderate(s.id, 'approve')}
+                          >
+                            ACCEPT
+                          </button>
+                          <button
+                            className="btn btn-sm"
+                            style={{ background: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', minWidth: '110px' }}
+                            onClick={() => void moderate(s.id, 'reject')}
+                          >
+                            REJECT
+                          </button>
+                          <button className="btn btn-sm" onClick={() => void moderate(s.id, 'request_changes')}>
+                            {t.admin.requestChangesBtn}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
-                {submissions.filter((s) => modFilter === 'all' || s.moderation_status === 'pending').length === 0 && (
+                {submissions.filter((s) => modFilter === 'all' || s.moderation_status === modFilter).length === 0 && (
                   <p className="muted">No submissions in this view.</p>
                 )}
               </section>
