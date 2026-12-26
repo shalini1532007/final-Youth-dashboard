@@ -43,23 +43,12 @@ export function LoginPage({ centreName, qrUrl, onLoginSuccess, onOpenPublicQr }:
         }
 
         const me = await apiFetch<{ user: UserSession | null }>('/api/auth/me');
-        if (me.user) {
-          onLoginSuccess({ ...me.user, provider: 'supabase' });
-          return;
+        if (!me.user) {
+          throw new Error(
+            'Signed in with Supabase, but the backend API could not verify your session. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are configured on the server.'
+          );
         }
-
-        const rawRole = sbUser.app_metadata?.role;
-        const role: 'staff' | 'youth_leader' = rawRole === 'staff' ? 'staff' : 'youth_leader';
-        onLoginSuccess({
-          userId: sbUser.id,
-          centreId: (sbUser.app_metadata?.centre_id as string) || 'centre-main',
-          role,
-          displayName: (sbUser.user_metadata?.display_name as string) || sbUser.email || 'Signed-in User',
-          teamLabel:
-            (sbUser.app_metadata?.team_label as string) ||
-            (role === 'staff' ? 'Centre Facilitation Team' : 'Youth Leadership Group'),
-          provider: 'supabase',
-        });
+        onLoginSuccess({ ...me.user, provider: 'supabase' });
       } else {
         const res = await apiFetch<{ user: UserSession }>('/api/auth/login', {
           method: 'POST',

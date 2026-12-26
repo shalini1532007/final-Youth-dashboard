@@ -63,6 +63,10 @@ const stageUpdateSchema = z.object({
 export function createApp(db: DatabaseSync) {
   const app = express();
   app.use(express.json({ limit: '256kb' }));
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(attachAuth(db));
 
   // Track SSE clients per centre for Live Approved-Announcement Updates

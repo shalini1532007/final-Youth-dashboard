@@ -215,6 +215,44 @@ export function seedProductionBase(db: DatabaseSync): void {
       null,
       '2026-12-18T14:20:00.000Z'
     );
+    insertSub.run(
+      'sample-sub-9',
+      centreId,
+      'Student',
+      'activity',
+      'Saturday acoustic music circle',
+      'Weekly 1-hour music circle for students who want to practice guitar, singing, and percussion together.',
+      '15-18',
+      null,
+      null,
+      null,
+      null,
+      null,
+      'pending',
+      null,
+      null,
+      null,
+      '2026-12-19T10:00:00.000Z'
+    );
+    insertSub.run(
+      'sample-sub-10',
+      centreId,
+      'Local Community Member',
+      'idea',
+      'Community tool and book swap shelf',
+      'A shared shelf near the reception desk where families and students can exchange storybooks and study guides.',
+      '19+',
+      null,
+      null,
+      null,
+      null,
+      null,
+      'pending',
+      null,
+      null,
+      null,
+      '2026-12-20T11:15:00.000Z'
+    );
 
     // Ideas across all 5 exact stages + Space-Change before/after records
     const insertIdea = db.prepare(`

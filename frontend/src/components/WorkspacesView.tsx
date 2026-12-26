@@ -18,8 +18,16 @@ interface SubmissionRow {
   title: string;
   body: string;
   is_anonymous: number;
+  optional_contact_note: string | null;
+  age_group?: string;
+  space_category?: string | null;
+  reason?: string | null;
+  expected_benefit?: string | null;
+  before_description?: string | null;
+  after_description?: string | null;
   moderation_status: string;
   internal_moderation_note: string | null;
+  moderated_at: string | null;
   created_at: string;
 }
 
@@ -118,6 +126,8 @@ export function WorkspacesView({
   // Staff Admin extra state
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
   const [modFilter, setModFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  const [modTypeFilter, setModTypeFilter] = useState<'all' | 'idea' | 'activity' | 'feedback' | 'space_proposal'>('all');
+  const [modSearch, setModSearch] = useState('');
   const [ideas, setIdeas] = useState<IdeaAdminRow[]>([]);
   const [analytics, setAnalytics] = useState<Record<string, number> | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
@@ -795,7 +805,7 @@ export function WorkspacesView({
               )}
 
               <section className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
                   <h3 style={{ margin: 0 }}>{t.admin.moderationQueue}</h3>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
@@ -824,34 +834,97 @@ export function WorkspacesView({
                     </button>
                   </div>
                 </div>
+
+                <div className="grid-2" style={{ marginBottom: '12px' }}>
+                  <div className="field" style={{ marginBottom: 0 }}>
+                    <label htmlFor="mod-search">Search submissions</label>
+                    <input
+                      id="mod-search"
+                      className="input"
+                      placeholder="Search by title, description, or category..."
+                      value={modSearch}
+                      onChange={(e) => setModSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="field" style={{ marginBottom: 0 }}>
+                    <label htmlFor="mod-type-filter">Filter by submission type</label>
+                    <select
+                      id="mod-type-filter"
+                      className="select"
+                      value={modTypeFilter}
+                      onChange={(e) => setModTypeFilter(e.target.value as typeof modTypeFilter)}
+                    >
+                      <option value="all">All Types</option>
+                      <option value="idea">Ideas</option>
+                      <option value="activity">Activity Proposals</option>
+                      <option value="feedback">Feedback &amp; Suggestions</option>
+                      <option value="space_proposal">Space-Change Proposals</option>
+                    </select>
+                  </div>
+                </div>
+
                 {submissions
-                  .filter((s) => modFilter === 'all' || s.moderation_status === modFilter)
+                  .filter((s) => {
+                    if (modFilter !== 'all' && s.moderation_status !== modFilter) return false;
+                    if (modTypeFilter !== 'all' && s.submission_type !== modTypeFilter) return false;
+                    const q = modSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      s.title.toLowerCase().includes(q) ||
+                      s.body.toLowerCase().includes(q) ||
+                      s.contributor_category.toLowerCase().includes(q) ||
+                      s.submission_type.toLowerCase().includes(q)
+                    );
+                  })
                   .map((s) => (
                     <div key={s.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <span
-                          className={`badge ${
-                            s.moderation_status === 'approved'
-                              ? 'badge-primary'
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <span
+                            className={`badge ${
+                              s.moderation_status === 'approved'
+                                ? 'badge-primary'
+                                : s.moderation_status === 'rejected'
+                                ? 'badge-danger'
+                                : 'badge-accent'
+                            }`}
+                          >
+                            {s.moderation_status === 'approved'
+                              ? 'Accepted'
                               : s.moderation_status === 'rejected'
-                              ? 'badge-danger'
-                              : 'badge-accent'
-                          }`}
-                        >
-                          {s.moderation_status === 'approved'
-                            ? 'Accepted'
-                            : s.moderation_status === 'rejected'
-                            ? 'Rejected'
-                            : s.moderation_status === 'pending'
-                            ? 'Pending'
-                            : s.moderation_status}
+                              ? 'Rejected'
+                              : s.moderation_status === 'pending'
+                              ? 'Pending'
+                              : s.moderation_status}
+                          </span>
+                          <span className="badge">{s.contributor_category}</span>
+                          <span className="badge">{s.submission_type}</span>
+                          <span className="badge">{s.is_anonymous ? 'Anonymous' : 'Named/Contactable'}</span>
+                          {s.age_group && s.age_group !== 'Prefer not to say' && (
+                            <span className="badge">{s.age_group}</span>
+                          )}
+                        </div>
+                        <span className="muted">
+                          Submitted {new Date(s.created_at).toLocaleDateString()}
+                          {s.moderated_at ? ` • Decided ${new Date(s.moderated_at).toLocaleDateString()}` : ''}
                         </span>
-                        <span className="badge">{s.contributor_category}</span>
-                        <span className="badge">{s.submission_type}</span>
-                        <span className="badge">{s.is_anonymous ? 'Anonymous' : 'Named/Contactable'}</span>
                       </div>
                       <h4 style={{ margin: '8px 0 4px' }}>{s.title}</h4>
                       <p style={{ margin: '0 0 8px' }}>{s.body}</p>
+                      {!s.is_anonymous && s.optional_contact_note && (
+                        <p className="muted" style={{ margin: '0 0 8px' }}>
+                          <strong>Follow-up note:</strong> {s.optional_contact_note}
+                        </p>
+                      )}
+                      {s.submission_type === 'space_proposal' && (s.space_category || s.before_description || s.after_description) && (
+                        <div className="alert alert-info" style={{ marginBottom: '8px' }}>
+                          {s.space_category && <div><strong>Space category:</strong> {s.space_category}</div>}
+                          {s.reason && <div><strong>Reason:</strong> {s.reason}</div>}
+                          {s.expected_benefit && <div><strong>Expected benefit:</strong> {s.expected_benefit}</div>}
+                          {s.before_description && <div><strong>Before:</strong> {s.before_description}</div>}
+                          {s.after_description && <div><strong>After:</strong> {s.after_description}</div>}
+                        </div>
+                      )}
                       <div className="field">
                         <input
                           className="input"
@@ -883,8 +956,19 @@ export function WorkspacesView({
                       )}
                     </div>
                   ))}
-                {submissions.filter((s) => modFilter === 'all' || s.moderation_status === modFilter).length === 0 && (
-                  <p className="muted">No submissions in this view.</p>
+                {submissions.filter((s) => {
+                  if (modFilter !== 'all' && s.moderation_status !== modFilter) return false;
+                  if (modTypeFilter !== 'all' && s.submission_type !== modTypeFilter) return false;
+                  const q = modSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    s.title.toLowerCase().includes(q) ||
+                    s.body.toLowerCase().includes(q) ||
+                    s.contributor_category.toLowerCase().includes(q) ||
+                    s.submission_type.toLowerCase().includes(q)
+                  );
+                }).length === 0 && (
+                  <p className="muted">No submissions match this filter.</p>
                 )}
               </section>
 

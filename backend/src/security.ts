@@ -6,12 +6,28 @@ import type { DatabaseSync } from 'node:sqlite';
 let supabaseAuthClient: SupabaseClient | null = null;
 function getSupabaseAuthClient(): SupabaseClient | null {
   if (supabaseAuthClient) return supabaseAuthClient;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
   if (url && key && !url.includes('REPLACE_WITH') && !key.includes('REPLACE_WITH')) {
     supabaseAuthClient = createClient(url, key);
   }
   return supabaseAuthClient;
+}
+
+function getEnvEmailRole(email: string | undefined): 'staff' | 'youth_leader' | null {
+  if (!email) return null;
+  const normalized = email.trim().toLowerCase();
+  const staffList = (process.env.STAFF_ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (staffList.includes(normalized)) return 'staff';
+  const youthList = (process.env.YOUTH_LEADER_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (youthList.includes(normalized)) return 'youth_leader';
+  return null;
 }
 
 const SESSION_COOKIE = 'ylc_session';
@@ -129,9 +145,10 @@ export function attachAuth(db: DatabaseSync) {
           const { data, error } = await sb.auth.getUser(bearer);
           if (!error && data.user) {
             const rawRole = data.user.app_metadata?.role;
+            const envRole = getEnvEmailRole(data.user.email);
             const existingUser = db
-              .prepare('SELECT role, centre_id, team_label FROM users WHERE id = ?')
-              .get(data.user.id) as
+              .prepare('SELECT role, centre_id, team_label FROM users WHERE id = ? OR lower(username) = lower(?)')
+              .get(data.user.id, data.user.email || '') as
               | { role: 'staff' | 'youth_leader'; centre_id: string; team_label: string }
               | undefined;
 
@@ -140,7 +157,7 @@ export function attachAuth(db: DatabaseSync) {
                 ? 'staff'
                 : rawRole === 'youth_leader'
                 ? 'youth_leader'
-                : existingUser?.role ?? 'youth_leader';
+                : envRole ?? existingUser?.role ?? 'youth_leader';
 
             const centreId =
               (typeof data.user.app_metadata?.centre_id === 'string' &&
